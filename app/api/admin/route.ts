@@ -9,6 +9,7 @@ export const runtime = 'nodejs';
 export const POST = endpoint(async (req, budget) => {
   const input = await json(req, adminSchema);
   switch (input.action) {
+    case 'undoStuck': return updateMemory(budget, [input]);
     case 'health': return health(budget);
     case 'snapshot': return updateMemory(budget);
     case 'preset': return updateMemory(budget, preset());

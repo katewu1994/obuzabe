@@ -82,6 +82,46 @@ it('serializes concurrent records, persists preferences and sends, and isolates 
   expect(demo.personal.fear).toBeCloseTo(1.15 ** 2);
 });
 
+it('undoes only the selected stuck record and keeps the remaining history after a reload', async () => {
+  const first = await (await stuck(post(attempt))).json();
+  const second = await (await stuck(post({ ...attempt, reason: 'fear' }))).json();
+  expect(first.id).toBeTruthy();
+  expect(second.id).not.toBe(first.id);
+  await preference(post({ signature, mode: 'practice' }));
+  await sent(post({ routeId: 'coral', heightCm: 162, shapes: ['jug'] }));
+  const undo = (id: string) => admin(post({ action: 'undoStuck', id }));
+  expect((await undo('')).status).toBe(400);
+  vi.stubEnv('DEMO_CLIMBER_ID', 'second');
+  expect((await (await undo(first.id)).json()).attempts).toEqual([]);
+  vi.stubEnv('DEMO_CLIMBER_ID', 'test');
+  const snapshot = () => admin(post({ action: 'snapshot' })).then(r => r.json());
+  expect((await snapshot()).attempts).toHaveLength(2);
+  const result = await (await undo(first.id)).json();
+  expect(result).toMatchObject({
+    attempts: [{ id: second.id }], sends: 1, entries: [{ times: 1, reasons: ['fear'], mode: 'practice' }],
+    personal: { fear: 1.15 * 0.97, gripMult: { jug: 0.97 } },
+  });
+  expect(result.personal.reachMult).toEqual({});
+  expect(await (await undo(first.id)).json()).toEqual(result);
+  expect(await snapshot()).toEqual(result);
+  await undo(second.id);
+  expect(await snapshot()).toMatchObject({ entries: [], attempts: [], sends: 1, personal: { fear: 1 } });
+  await stuck(post(attempt));
+  expect((await snapshot()).entries[0].mode).toBeNull();
+});
+
+it('replays capped skills with interleaved sends and preserves mobility on undo', () => {
+  const state = emptyMemory();
+  apply(state, { action: 'mobility', input: 1.2 });
+  for (let i = 0; i < 8; i++) {
+    apply(state, { action: 'stuck', input: { ...attempt, id: String(i), at: String(i), reason: 'grip' } });
+  }
+  apply(state, { action: 'sent', input: { id: 'sent', at: '8', routeId: 'coral', heightCm: 162, shapes: ['jug'] } });
+  apply(state, { action: 'stuck', input: { ...attempt, id: 'fear', at: '9', reason: 'fear' } });
+  apply(state, { action: 'undoStuck', id: '3' });
+  expect(state.personal).toEqual({ mobility: 1.2, fear: 1.15, reachMult: {}, gripMult: { jug: 2 * 0.97 } });
+});
+
 it('locks live decisions without overwriting a saved local preference', async () => {
   await admin(post({ action: 'settings', patch: { agentMode: 'local' } }));
   vi.stubEnv('DEMO_REQUIRE_LLM', 'true');

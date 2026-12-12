@@ -39,7 +39,69 @@ it('merges server-only records with pending changes once after an ambiguous comm
   expect(synced.personal.fear).toBeCloseTo(1.15 ** 2);
   expect(await updateMemory(new Budget())).toEqual(synced);
   expect(write).toHaveBeenCalledTimes(2);
-  expect(write.mock.calls[1][4]).toBe(2);
+  expect(write.mock.calls[1][4]).toEqual(new Set(state.attempts.map(a => a.id)));
+});
+
+it('replays an offline removal and replacement without duplicating either after a lost acknowledgement', async () => {
+  const state = emptyMemory();
+  const [, first, second] = preset();
+  const initial = await updateMemory(new Budget(), [first]);
+  apply(state, first);
+  const undo = { action: 'undoStuck', id: initial.attempts[0].id } as const;
+  const local = await updateMemory(new Budget(), [undo, second]);
+  const write = remote(state);
+  write.mockImplementationOnce(async (_, _cid, next) => {
+    Object.assign(state, structuredClone(next));
+    throw new Error('acknowledgement lost');
+  });
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  expect((await updateMemory(new Budget())).pending).toBe(true);
+  const synced = await updateMemory(new Budget());
+  expect(synced.attempts).toEqual(local.attempts);
+  expect(synced.attempts).toHaveLength(1);
+  expect(synced.personal.fear).toBeCloseTo(1.15);
+  expect(synced.pending).toBe(false);
+});
+
+it('preserves a queued reset when undoing one of the offline preset attempts', async () => {
+  const state = emptyMemory();
+  apply(state, preset()[1]);
+  const [first, second] = (await updateMemory(new Budget(), preset())).attempts;
+  await updateMemory(new Budget(), [{ action: 'undoStuck', id: first.id }]);
+  const write = remote(state);
+  expect((await updateMemory(new Budget())).attempts).toEqual([second]);
+  expect(write.mock.calls[0][3]).toBe(true);
+});
+
+it('does not revive a queued preference after the last attempt was removed remotely', async () => {
+  const state = emptyMemory();
+  apply(state, preset()[1]);
+  remote(state);
+  const [attempt] = (await updateMemory(new Budget())).attempts;
+  vi.mocked(db.configured).mockReturnValue(false);
+  await updateMemory(new Budget(), [{ action: 'preference', input: { signature: attempt.signature, mode: 'avoid' } }]);
+  const undo = { action: 'undoStuck', id: attempt.id } as const;
+  await updateMemory(new Budget(), [undo]);
+  apply(state, undo);
+  vi.mocked(db.configured).mockReturnValue(true);
+  expect(await updateMemory(new Budget())).toMatchObject({ pending: false, attempts: [], entries: [] });
+  expect(state.prefs).toEqual({});
+});
+
+it('scopes graph deletion to the climber and inserts new IDs even when the count is unchanged', async () => {
+  const state = emptyMemory();
+  const [, first, second] = preset();
+  apply(state, first);
+  const [original] = state.attempts;
+  apply(state, { action: 'undoStuck', id: original.id });
+  apply(state, second);
+  const query = vi.fn<db.Query>(async () => []);
+  await store.writeMemory(query, 'test', state, false, new Set([original.id]), 0);
+  expect(query.mock.calls[0][0]).toContain('(:Climber {id:$cid})-[:HAS_ATTEMPT]->(a:Attempt)');
+  expect(query.mock.calls[0][1]).toEqual({ cid: 'test', removed: [original.id] });
+  expect(query.mock.calls[1][0]).toContain('PREFERS|GRIP_SKILL|REACH_SKILL');
+  expect(query.mock.calls[2][1]).toMatchObject({ attempts: state.attempts, sends: [] });
+  expect(query.mock.calls.flat().join(' ')).not.toContain('RECOMMENDED');
 });
 
 it('validates a preference against the database on a first request from a fresh local copy', async () => {

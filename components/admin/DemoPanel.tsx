@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { ArrowRight, Brain, Cpu, Database, Eraser, Gauge, History, PenTool, PlugZap, ScanEye, Sparkles } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { admin } from '@/lib/api';
@@ -9,7 +9,7 @@ import { sigLabel } from '@/lib/labels';
 import { parseSignature } from '@/lib/planner/signature';
 import type { Limb, Shape } from '@/lib/types';
 import type { Dir8 } from '@/lib/planner/signature';
-import { ROUTES, isRouteId } from '@/lib/wall';
+import { AttemptHistory } from '@/components/AttemptHistory';
 import { useStore } from '@/hooks/useStore';
 import { FooterNote, TopBar, ui } from '@/components/ui/Chrome';
 import { HoldGlyph, LimbGlyph } from '@/components/ui/Glyphs';
@@ -19,12 +19,15 @@ type Health = Awaited<ReturnType<typeof admin.health>>;
 
 export function DemoPanel() {
   const t = useTranslations();
-  const locale = useLocale() as 'ja' | 'en';
   const { state: s, busy, error, mutate } = useStore();
   const top = s?.entries[0];
   const [health, setHealth] = useState<Health | null>(null);
   const [checking, setChecking] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (s && window.location.hash === '#attempts') document.getElementById('attempts')?.scrollIntoView();
+  }, [!!s]);
 
   useEffect(() => {
     if (!toast) return;
@@ -219,46 +222,11 @@ export function DemoPanel() {
           </section>
 
           {/* attempts */}
-          <section className={`${styles.card} ${styles.span3}`}>
+          <section id="attempts" className={`${styles.card} ${styles.span3}`}>
             <h2>
               <History size={16} /> {t('demo.attempts')}
             </h2>
-            {s.attempts.length === 0 ? (
-              <p className={styles.empty}>{t('demo.empty')}</p>
-            ) : (
-              <div className={styles.tableWrap}>
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th>{t('demo.colRoute')}</th>
-                      <th>{t('demo.colHeight')}</th>
-                      <th>{t('demo.colStep')}</th>
-                      <th>{t('demo.colMove')}</th>
-                      <th>{t('demo.colReason')}</th>
-                      <th>{t('demo.colTime')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[...s.attempts].reverse().map((a) => (
-                      <tr key={a.id}>
-                        <td>
-                          <span className={ui.dot} style={{ background: isRouteId(a.routeId) ? ROUTES[a.routeId].color : '#888' }} /> {isRouteId(a.routeId) ? ROUTES[a.routeId].name[locale] : a.routeId}
-                        </td>
-                        <td className="mono">{a.heightCm} cm</td>
-                        <td className="mono">
-                          {String(a.step).padStart(2, '0')} · {a.holdId}
-                        </td>
-                        <td>{sigLabel(a.signature, t)}</td>
-                        <td>
-                          <span className={`${ui.badge} ${ui.badgeRed}`}>{t(`stuck.${a.reason}`)}</span>
-                        </td>
-                        <td className="mono">{new Date(a.at).toLocaleString(locale, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+            <AttemptHistory attempts={s.attempts} busy={busy} mutate={mutate} onUndone={() => setToast(t('stuck.undone'))} />
           </section>
         </div>
       </main>

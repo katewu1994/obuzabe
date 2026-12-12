@@ -143,7 +143,7 @@ export function SetupFlow({ compactUploads = false }: { compactUploads?: boolean
   return (
     <div className={`${styles.shell} ${phase === 'route' ? styles.choosing : ''}`}>
       <GlyphDefs />
-      <TopBar />
+      <TopBar showHistory />
       <main className={styles.main}>
         <section
           className={`${styles.stageWrap} ${dragOver ? styles.dragOver : ''}`}

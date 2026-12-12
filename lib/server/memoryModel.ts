@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { preferenceSchema, sentSchema, signature, stuckSchema, type MemorySnapshot } from '../contracts';
+import { preferenceSchema, sentSchema, signature, stuckSchema, undoStuckSchema, type MemorySnapshot } from '../contracts';
 import { holdType, parseSignature } from '../planner/signature';
 import { ShapeSchema, type MemoryEntry, type Personal } from '../types';
 import { ROUTES } from '../wall';
@@ -19,6 +19,7 @@ export const memorySchema = z.object({
 });
 export type Memory = z.infer<typeof memorySchema>;
 export const changeSchema = z.discriminatedUnion('action', [
+  undoStuckSchema,
   z.object({ action: z.literal('reset') }),
   z.object({ action: z.literal('stuck'), input: attempt }),
   z.object({ action: z.literal('sent'), input: send }),
@@ -48,9 +49,28 @@ export function entries(s: Memory): MemoryEntry[] {
   return [...groups.values()].sort((a, b) => b.times - a.times);
 }
 
+function updateSkills(p: Personal, a: Memory['attempts'][number] | Memory['sends'][number]) {
+  if ('shapes' in a) {
+    for (const sh of new Set(a.shapes)) {
+      if (!ROUTES[a.routeId].holds.some(h => h.shape === sh)) throw new RequestError(400, 'invalid_shape');
+      p.gripMult[sh] = Math.max(0.7, (p.gripMult[sh] ?? 1) * 0.97);
+    }
+    p.fear = Math.max(1, p.fear * 0.97);
+    return;
+  }
+  const sig = parseSignature(a.signature);
+  const h = ROUTES[a.routeId].holds.find(h => h.id === a.holdId);
+  const hand = sig.limb.endsWith('H');
+  if (!h || sig.type !== holdType(h) || (hand ? h.usage === 'foot' : h.usage === 'hand'))
+    throw new RequestError(400, 'invalid_hold');
+  const key = sig.limb + ':' + sig.dir;
+  if (a.reason === 'reach') p.reachMult[key] = Math.max(0.8, (p.reachMult[key] ?? 1) * 0.95);
+  if (a.reason === 'grip') p.gripMult[h.shape] = Math.min(2, (p.gripMult[h.shape] ?? 1) * 1.15);
+  if (a.reason === 'fear') p.fear = Math.min(2, p.fear * 1.15);
+}
+
 /** Replaying the same pending write after an ambiguous commit must not apply skill changes twice. */
 export function apply(s: Memory, change: Change) {
-  const p: Personal = s.personal;
   switch (change.action) {
     case 'reset':
       Object.assign(s, emptyMemory());
@@ -61,26 +81,27 @@ export function apply(s: Memory, change: Change) {
     case 'stuck': {
       const a = change.input;
       if (s.attempts.some(t => t.id === a.id)) return;
-      const sig = parseSignature(a.signature);
-      const h = ROUTES[a.routeId].holds.find(h => h.id === a.holdId);
-      const hand = sig.limb.endsWith('H');
-      if (!h || sig.type !== holdType(h) || (hand ? h.usage === 'foot' : h.usage === 'hand'))
-        throw new RequestError(400, 'invalid_hold');
-      const key = sig.limb + ':' + sig.dir;
-      if (a.reason === 'reach') p.reachMult[key] = Math.max(0.8, (p.reachMult[key] ?? 1) * 0.95);
-      if (a.reason === 'grip') p.gripMult[h.shape] = Math.min(2, (p.gripMult[h.shape] ?? 1) * 1.15);
-      if (a.reason === 'fear') p.fear = Math.min(2, p.fear * 1.15);
+      updateSkills(s.personal, a);
       s.attempts.push(a);
+      break;
+    }
+    case 'undoStuck': {
+      const index = s.attempts.findIndex(a => a.id === change.id);
+      if (index < 0) return;
+      const [removed] = s.attempts.splice(index, 1);
+      if (!s.attempts.some(a => a.signature === removed.signature)) delete s.prefs[removed.signature];
+      // Clamped multipliers cannot be inverted. Replay sends and attempts in time order.
+      const personal = emptyMemory().personal;
+      personal.mobility = s.personal.mobility;
+      const history = [...s.attempts, ...s.sends].sort((a, b) => a.at.localeCompare(b.at));
+      for (const event of history) updateSkills(personal, event);
+      s.personal = personal;
       break;
     }
     case 'sent': {
       const a = change.input;
       if (s.sends.some(t => t.id === a.id)) return;
-      for (const sh of new Set(a.shapes)) {
-        if (!ROUTES[a.routeId].holds.some(h => h.shape === sh)) throw new RequestError(400, 'invalid_shape');
-        p.gripMult[sh] = Math.max(0.7, (p.gripMult[sh] ?? 1) * 0.97);
-      }
-      p.fear = Math.max(1, p.fear * 0.97);
+      updateSkills(s.personal, a);
       s.sends.push(a);
       break;
     }

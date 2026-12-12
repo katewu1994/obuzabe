@@ -81,6 +81,8 @@ Playback begins on the mat with both hands on START. The planner evaluates floor
 
 The memory prompt checks numbered moves on the selected recommendation only. Avoid and Practice save the choice and request a new plan. Required mode uses Nebius before presenting a recommendation, including when a memory prompt follows.
 
+Use **Undo** beside the last saved hold to remove that attempt. For earlier attempts, open **History** from the home or reader header (the clock icon on narrow reader screens). The **View or remove past records** link in the stuck dialog opens the same list. Confirm the individual record in the history list. The next read uses the remaining attempts and sends to calculate personal factors. Removing the last attempt for a move signature also clears its Avoid or Practice preference.
+
 The planner checks both knees together when each foot is outside its corresponding hip. It can change the hip position or move order to keep the knees apart during the weight transfer. The animation keeps a weight shift within its move. These checks are heuristics for the illustrated front-facing body model.
 
 ## Configuration and data
@@ -133,10 +135,10 @@ Browser API calls must be same-origin. Local servers accept loopback hosts. On V
 | `POST /api/agent` | Stream plans, tools, candidates and notes via SSE. Finish with `done` or `error` |
 | `POST /api/compare` | Compare `routeId`, `h1`, `h2` and optional `ape` |
 | `GET /api/memory` | Return grouped attempts, storage and sync status |
-| `POST /api/stuck` | Record a failed move and reason |
+| `POST /api/stuck` | Record a failed move and reason. Returns the attempt ID and updated count |
 | `POST /api/preference` | Store the avoid or practice preference for a remembered signature |
 | `POST /api/sent` | Record a send and update confidence and grip factors |
-| `POST /api/admin` | Check health, read a snapshot, change settings, reset or preset the current climber |
+| `POST /api/admin` | Check health, read a snapshot, change settings, reset or preset the current climber, or remove one attempt with `{"action":"undoStuck","id":"<attempt ID>"}` |
 
 ```sh
 curl -N -H 'Content-Type: application/json' \
@@ -149,6 +151,10 @@ Request limits are per process in a rolling minute. The demo allows 120 API call
 The motion client makes at most two batches per read or height comparison and 48 per minute per process. Each batch has a four-second deadline, no retries and a 128 KiB request limit. A 429 pauses new requests according to `Retry-After`. The solver handles one batch at a time and returns 503 when busy.
 
 ## Checks
+
+The [CI workflow](../.github/workflows/ci.yml) runs on pull requests targeting `main`, pushes to `main`, merge queue updates and manual dispatch. It uses Node.js 26, pnpm 8.14.0 and the Python version in [`.python-version`](../.python-version). The runner installs all three requirements files, generates Next.js route types, checks TypeScript and route data, tests the private FastAPI service, precomputes the sample graphs, runs `pnpm acceptance` and builds Next.js. The build needs access to Google Fonts. Tests use local data and loopback HTTP without Neo4j, Nebius or deployment secrets.
+
+After the first run, select **Obuzabe CI** as a required status check in the GitHub rules for `main` to block failing merges. Vercel handles deployments separately. To hold production releases until the push check passes, require **Obuzabe CI** in Vercel Deployment Checks as well.
 
 | Command | Coverage |
 | --- | --- |
