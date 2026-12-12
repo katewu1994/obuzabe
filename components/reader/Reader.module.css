@@ -70,7 +70,7 @@
 /* side */
 .side { border-left: 1px solid var(--line); background: var(--bg-2); display: flex; flex-direction: column; min-height: 0; padding: 14px 14px 0; gap: 12px; }
 
-.agent { border-radius: var(--radius-lg); border: 1px solid var(--line); background: var(--panel); flex: none; overflow: hidden; transition: border-color 0.3s; }
+.agent { container-type: inline-size; border-radius: var(--radius-lg); border: 1px solid var(--line); background: var(--panel); flex: none; overflow: hidden; transition: border-color 0.3s; }
 .agentRunning { border-color: rgba(200, 239, 107, 0.4); box-shadow: 0 0 0 4px rgba(200, 239, 107, 0.05), 0 0 40px rgba(200, 239, 107, 0.06); }
 .agentHead { width: 100%; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 0; background: none; text-align: left; }
 .agentOrb { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: rgba(200, 239, 107, 0.12); color: var(--lime); flex: none; position: relative; }
@@ -80,7 +80,8 @@
 .agentTitle strong { font-size: 14px; }
 .agentTitle small { font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .agentTags { display: flex; gap: 4px; }
-.tag { font-size: 10.5px; font-weight: 700; padding: 3px 7px; border-radius: 6px; background: rgba(255, 255, 255, 0.06); color: var(--text-2); font-family: var(--font-mono); }
+.tag { font-size: 10.5px; line-height: 1.2; padding: 3px 7px; border-radius: 6px; background: rgba(255, 255, 255, 0.06); color: var(--text-2); text-align: center; white-space: nowrap; }
+.tag b { display: block; font-family: var(--font-mono); }
 .tagAmber { background: rgba(255, 181, 71, 0.14); color: var(--amber); }
 .agentWithMotion { display: grid; grid-template-columns: 30px minmax(0, 1fr) 16px; }
 .agentSources {
@@ -95,6 +96,16 @@
 }
 .agentSources b { color: var(--text); }
 .agentSources > :last-child b { color: var(--lime); }
+@container (max-width: 350px) {
+  .agentHead { padding-inline: 10px; column-gap: 6px; }
+  .tag { padding-inline: 5px; }
+}
+@container (max-width: 310px) {
+  .agentHead { padding-inline: 8px; column-gap: 4px; }
+  .agentTitle strong { font-size: 13px; }
+  .tag { padding-inline: 4px; }
+  .agentSources { font-size: 10.5px; column-gap: 4px; }
+}
 .chev { color: var(--text-3); transition: transform 0.25s; flex: none; }
 .chevOpen { transform: rotate(180deg); }
 .agentBodyWrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.4s var(--ease); }
@@ -238,14 +249,18 @@
   .hideNarrow { display: none !important; }
 }
 @media (max-width: 760px) {
-  .routeSwitch { min-width: 72px; margin-left: 0; }
-  .shell { height: auto; min-height: 100dvh; overflow: visible; }
-  .main { grid-template-columns: 1fr; grid-template-rows: 62vh auto; }
+  .routeSwitch { min-width: 0; margin-left: 0; }
+  .shell { height: auto; min-height: 100dvh; grid-template-columns: minmax(0, 1fr); overflow: visible; }
+  .main { grid-template-columns: minmax(0, 1fr); grid-template-rows: 62vh auto; }
   .side { border-left: 0; border-top: 1px solid var(--line); padding-bottom: 0; }
   .betaCard { min-height: 420px; }
   .actions { position: sticky; bottom: 0; padding: 10px 0 14px; background: linear-gradient(transparent, var(--bg-2) 30%); z-index: 5; }
   .transport { left: 10px; right: 10px; bottom: 10px; }
   .routeHud { top: 12px; left: 12px; }
   .modeHud { top: auto; bottom: 74px; right: 10px; left: 10px; max-width: none; }
+}
+@media (max-width: 390px) {
+  .routeSwitch .rsItem { gap: 4px; padding-inline: 6px; font-size: 12px; }
+  .heightIcon { display: none; }
 }
 .tDone { margin-left: auto; color: var(--lime); }

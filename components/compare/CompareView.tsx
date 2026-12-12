@@ -166,7 +166,7 @@ export function CompareView({ routeId }: { routeId: RouteId }) {
     <div className={styles.shell}>
       <GlyphDefs />
       <TopBar>
-        <Link href={back} className={ui.pill}>
+        <Link href={back} className={ui.pill} aria-label={t('compare.back')}>
           <ArrowLeft size={14} /> <span className={styles.hideNarrow}>{t('compare.back')}</span>
         </Link>
         <span className={`${ui.pill} ${ui.pillStrong}`}>

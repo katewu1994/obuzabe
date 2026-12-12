@@ -7,7 +7,8 @@ import { ROUTES, type RouteId } from '../wall';
 
 const loaded = new Map<string, StateGraph>();
 const graphs = new Map<string, Promise<StateGraph>>();
-const folder = () => process.env.OBUZABE_CACHE_DIR ?? join(process.cwd(), 'data', 'cache', 'graphs');
+const folder = () => process.env.OBUZABE_CACHE_DIR ?? (process.env.VERCEL === '1'
+  ? '/tmp/obuzabe-graphs' : join(process.cwd(), 'data', 'cache', 'graphs'));
 export const routeFor = (id: RouteId) => RouteFileSchema.parse(ROUTES[id]);
 
 export type Profile = { graph: StateGraph; version: string; cached: boolean };

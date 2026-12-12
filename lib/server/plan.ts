@@ -9,7 +9,7 @@ import type { Profile } from './profiles';
 
 export type Emit = (event: AgentEvent) => void;
 export function planner(engine: Beta['engine'], budget: Budget, emit: Emit) {
-  let service = process.env.MOTION_SERVICE_URL?.trim();
+  let service = process.env.PYTHON_API_URL?.trim() || process.env.MOTION_SERVICE_URL?.trim();
   let feedback: CostCtx['motionPenalties'];
   return async (route: RouteFile, profile: Profile, ctx: CostCtx, k = 3, round = 1) => {
     budget.signal.throwIfAborted();

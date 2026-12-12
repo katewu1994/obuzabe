@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 408 120">
+  <style>
+    svg { color: #0d0e11; }
+    .hold { fill: #719b19; }
+    .climber { fill: currentColor; }
+    @media (prefers-color-scheme: dark) {
+      svg { color: #f4f1e8; }
+      .hold { fill: #c8ef6b; }
+      .climber { fill: #b8b3ec; }
+    }
+  </style>
+  <path class="hold" d="M85 5Q87 2 92 2H110Q117 2 113 8L107 16Q105 19 100 19H82Q75 19 79 13Z"/>
+  <circle class="climber" cx="54" cy="18" r="12.5"/>
+  <path class="climber" d="M13 41L59 38Q64 38 70 32L76 26H100L79 54L102 65Q109 68 105 76L88 107Q86 111 82 111H64L83 79L63 71L25 110Q23 112 19 112H1L45 55L4 59Z"/>
+  <g transform="translate(142 4) scale(.68)">
+    <g fill="none" stroke="currentColor" stroke-linejoin="round">
+      <g transform="translate(14 3) scale(.985) skewX(-9)">
+        <path stroke-width="17" d="M10 32H87M64 11V74Q64 85 53 85H41M55 34Q42 62 10 78" />
+        <g transform="translate(95 0)">
+          <path stroke-width="18" d="M10 26H72Q72 72 22 85" />
+          <path stroke-width="10" d="M64 7L69 16M81 5L86 14" />
+        </g>
+        <g transform="translate(191 0)">
+          <path stroke-width="17" d="M8 38H91M29 16V62M68 20V46Q68 79 34 86" />
+          <path stroke-width="9" d="M65 3L69 12M81 1L86 10" />
+        </g>
+        <g transform="translate(292 0)">
+          <path stroke-width="18" d="M7 63L32 31Q37 25 43 32L88 80" />
+          <path stroke-width="10" d="M63 14L69 25M79 9L85 20" />
+        </g>
+      </g>
+    </g>
+    <g fill="currentColor" fill-rule="evenodd">
+      <g transform="translate(14 120) skewX(-9)">
+        <path d="M19 1C7 1 1 9 1 21S7 41 19 41 37 33 37 21 31 1 19 1ZM19 9C25 9 28 13 28 21S25 33 19 33 10 29 10 21 13 9 19 9Z" />
+        <path transform="translate(55)" d="M4 2H21C30 2 35 5 35 12Q35 18 29 20Q36 22 36 29Q36 40 22 40H4ZM13 9V17H21Q26 17 26 13Q26 9 21 9ZM13 24V33H21Q27 33 27 28.5Q27 24 21 24Z" />
+        <path transform="translate(110)" d="M3 2H12V25Q12 33 19 33Q26 33 26 25V2H35V25Q35 41 19 41Q3 41 3 25Z" />
+        <path transform="translate(165)" d="M3 2H35V9L15 32H35V40H2V33L22 10H3Z" />
+        <path transform="translate(220)" d="M0 40L14 2H25L39 40H29L26 32H12L9 40ZM14 25H24L19 10Z" />
+        <path transform="translate(275)" d="M4 2H21C30 2 35 5 35 12Q35 18 29 20Q36 22 36 29Q36 40 22 40H4ZM13 9V17H21Q26 17 26 13Q26 9 21 9ZM13 24V33H21Q27 33 27 28.5Q27 24 21 24Z" />
+        <path transform="translate(330)" d="M4 2H34V10H13V17H32V24H13V32H34V40H4Z" />
+      </g>
+    </g>
+  </g>
+</svg>

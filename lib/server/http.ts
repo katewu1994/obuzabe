@@ -33,16 +33,28 @@ export async function json<T>(req: Request, schema: z.ZodType<T>) {
   return result.data;
 }
 
+// Deployment Protection authenticates the single-climber demo. Only the
+// current deployment's own HTTPS origins may operate it from a browser.
+function allowedRequest(req: Request) {
+  const host = (req.headers.get('host') ?? new URL(req.url).host).toLowerCase();
+  const origin = req.headers.get('origin');
+  const site = req.headers.get('sec-fetch-site');
+  if (!host || (site && site !== 'same-origin' && site !== 'none')) return false;
+  if (process.env.VERCEL === '1' && process.env.VERCEL_ENV !== 'development') {
+    const domains = [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL];
+    if (process.env.VERCEL_ENV === 'production') domains.push(process.env.VERCEL_PROJECT_PRODUCTION_URL);
+    return domains.some(domain => domain?.toLowerCase() === host)
+      && (origin === null || origin === 'https://' + host);
+  }
+  return /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host)
+    && (origin === null || origin === 'http://' + host || origin === 'https://' + host);
+}
+
 export function endpoint(fn: (req: Request, budget: Budget) => Promise<unknown>) {
   return async (req: Request) => {
     const budget = new Budget(req.signal);
     try {
-      // Single-climber demo. Only accept local requests and same-origin browser actions.
-      const host = req.headers.get('host') ?? new URL(req.url).host;
-      const origin = req.headers.get('origin');
-      if (!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host)
-        || (origin && origin !== 'http://' + host && origin !== 'https://' + host)
-        || req.headers.get('sec-fetch-site') === 'cross-site') throw new RequestError(403, 'forbidden');
+      if (!allowedRequest(req)) throw new RequestError(403, 'forbidden');
       acquire('api');
       const data = await fn(req, budget);
       if (data instanceof Response) return data;

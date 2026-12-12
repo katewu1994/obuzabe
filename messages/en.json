@@ -1,7 +1,7 @@
 {
   "app": {
-    "name": "オブザベ",
-    "tagline": "Bouldering beta read for your height",
+    "name": "Obuzabe",
+    "tagline": "Bouldering routes for your reach",
     "description": "An AI agent that reads a bouldering route from a wall photo for your height, remembers where you got stuck, and plans around it."
   },
   "lang": {
@@ -187,10 +187,9 @@
     "llm_invalid_tool_output": "The model returned a decision the planner could not verify.",
     "llm_unavailable": "Nebius is unavailable. The live plan has stopped.",
     "error": "Couldn’t plan",
-    "localPolicy": "Local policy",
-    "coach": "Coach",
+    "strategy": "Strategy",
     "local": "Local",
-    "route": "Route",
+    "route": "Route search",
     "motion": "Motion",
     "motionFallback": "Motion analysis was unavailable. Using the standard movement plan.",
     "fallback": "Fallback ({scope})"

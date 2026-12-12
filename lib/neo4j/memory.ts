@@ -1,5 +1,29 @@
+import { z } from 'zod';
+import { settingsSchema, type DemoSettings } from '../contracts';
 import { emptyMemory, memorySchema, type Memory } from '../server/memoryModel';
 import type { Query } from './driver';
+
+export function climberId() {
+  const fallback = process.env.VERCEL === '1' ? 'hosted-demo' : 'me';
+  return z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/).parse(process.env.DEMO_CLIMBER_ID || fallback);
+}
+
+// The seeded Obuzabe.uid constraint makes the first concurrent MERGE unique.
+// A writer increments the revision to lock this climber before reading their
+// attempts and skills. An empty patch still locks a memory-only update.
+export async function demoSettings(q: Query, cid: string, patch?: Partial<DemoSettings>) {
+  const uid = 'demo-settings:' + cid;
+  const [row] = await q(patch
+    ? `MERGE (d:DemoSettings:Obuzabe {uid:$uid})
+       SET d.revision = coalesce(d.revision, 0) + 1, d += $patch
+       RETURN d.engine AS engine, d.agentMode AS agentMode`
+    : `MATCH (d:DemoSettings:Obuzabe {uid:$uid})
+       RETURN d.engine AS engine, d.agentMode AS agentMode`,
+  patch ? { uid, patch: settingsSchema.partial().parse(patch) } : { uid });
+  return settingsSchema.partial().parse({
+    engine: row?.get('engine') ?? undefined, agentMode: row?.get('agentMode') ?? undefined,
+  });
+}
 
 export async function readMemory(q: Query, cid: string) {
   const [row] = await q(`

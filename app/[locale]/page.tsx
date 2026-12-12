@@ -7,7 +7,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   setRequestLocale(locale);
   return (
     <Suspense>
-      <SetupFlow />
+      <SetupFlow compactUploads={process.env.VERCEL === '1'} />
     </Suspense>
   );
 }
