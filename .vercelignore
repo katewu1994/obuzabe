@@ -11,5 +11,6 @@
 *.tsbuildinfo
 *eo4j-*.txt
 docs/
+out/
 data/local-memory*
 data/cache/

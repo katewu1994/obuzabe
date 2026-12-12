@@ -1,3 +1,6 @@
+import { directMove } from './directMove';
+import { firstDivergence } from './steps';
+import type { StateGraph } from './stateGen';
 import { LIMBS, type Beta, type RouteFile, type Step } from '../types';
 
 /** Per-side indices of the next moves from identical wall contacts. */
@@ -57,4 +60,18 @@ export function comparisonClock(a: Beta | null, b: Beta | null, shared: SharedSp
     return { index: Math.max(first, Math.min(last, i)), waiting: i < first || i > last };
   };
   return { marker, total, position };
+}
+
+type PlannedSide = { beta: Beta | null; graph: StateGraph };
+
+export function comparisonResult(route: RouteFile, first: PlannedSide, second: PlannedSide) {
+  const h1 = first.graph.heightCm, h2 = second.graph.heightCm;
+  const a = first.beta, b = second.beta;
+  const split = a && b ? firstDivergence(a, b) : null;
+  const shared = sharedSplit(route, a, b, split);
+  const tallMove = shared && (h1 > h2 ? a?.steps[shared.a] : b?.steps[shared.b]);
+  const shorterGraph = h1 < h2 ? first.graph : second.graph;
+  const blocked = tallMove?.to && directMove(shorterGraph, tallMove, 1) === false
+    ? { height: shorterGraph.heightCm, hold: tallMove.to } : null;
+  return { a, b, split, shared, blocked };
 }

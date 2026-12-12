@@ -5,6 +5,7 @@
 <p align="center"><strong>Find a way up the wall that fits your reach.</strong></p>
 
 <p align="center">
+  <a href="https://obuzabe-public.vercel.app/en">Public demo</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#try-coral">Try Coral</a> ·
   <a href="docs/development.md">Developer guide</a> ·

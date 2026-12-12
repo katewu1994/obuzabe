@@ -1,3 +1,4 @@
+import { publicDemo } from '@/lib/publicDemo/client';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
@@ -18,7 +19,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'app' });
-  return { title: `${t('name')} · ${t('tagline')}`, description: t('description') };
+  return { title: `${t('name')} · ${t('tagline')}`, description: publicDemo ? t('demoDescription') : t('description') };
 }
 
 export default async function LocaleLayout({ children, params }: { children: ReactNode; params: Promise<{ locale: string }> }) {

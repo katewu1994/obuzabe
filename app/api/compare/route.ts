@@ -1,7 +1,5 @@
 import { compareSchema } from '@/lib/contracts';
-import { sharedSplit } from '@/lib/planner/compare';
-import { directMove } from '@/lib/planner/directMove';
-import { firstDivergence } from '@/lib/planner/steps';
+import { comparisonResult } from '@/lib/planner/compare';
 import { endpoint, json } from '@/lib/server/http';
 import { acquire } from '@/lib/server/limits';
 import { getSettings } from '@/lib/server/memory';
@@ -24,12 +22,5 @@ export const POST = endpoint(async (req, budget) => {
   };
   const first = await best(h1);
   const second = h1 === h2 ? first : await best(h2);
-  const a = first.beta, b = second.beta;
-  const split = a && b ? firstDivergence(a, b) : null;
-  const shared = sharedSplit(route, a, b, split);
-  const tallMove = shared && (h1 > h2 ? a?.steps[shared.a] : b?.steps[shared.b]);
-  const shorterGraph = h1 < h2 ? first.graph : second.graph;
-  const blocked = tallMove?.to && directMove(shorterGraph, tallMove, 1) === false
-    ? { height: shorterGraph.heightCm, hold: tallMove.to } : null;
-  return { a, b, split, shared, blocked };
+  return comparisonResult(route, first, second);
 });

@@ -15,6 +15,7 @@
     "dev:motion": "node scripts/motion.mjs dev",
     "motion": "node scripts/motion.mjs serve",
     "build": "next build",
+    "build:public": "node scripts/build-public.mjs",
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "lint:i18n": "node scripts/check-messages.mjs",

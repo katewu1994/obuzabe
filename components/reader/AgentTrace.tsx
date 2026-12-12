@@ -1,5 +1,6 @@
 'use client';
 
+import { publicDemo } from '@/lib/publicDemo/client';
 import { useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { AlertTriangle, BookOpen, Brain, CheckCircle2, ChevronDown, GitCompareArrows, Layers, Route as RouteIcon, Sparkles, Zap, CircleCheck } from 'lucide-react';
@@ -47,7 +48,7 @@ export function AgentTrace({ run, beta }: { run: AgentRun; beta: Beta | null }) 
         <span className={styles.agentTitle}>
           <strong>{t('title')}</strong>
           <small>
-            {running ? t('thinking') : run.status === 'done' ? t('summary', { requests: run.requests ?? 0, ms: ((run.timingMs ?? 0) / 1000).toFixed(1) }) : run.status === 'error' ? t('error') : '—'}
+            {running ? (publicDemo ? t('demoThinking') : t('thinking')) : run.status === 'done' ? t('summary', { requests: run.requests ?? 0, ms: ((run.timingMs ?? 0) / 1000).toFixed(1) }) : run.status === 'error' ? t('error') : '—'}
           </small>
         </span>
         {beta && !beta.motion && <span className={styles.agentTags}>
@@ -65,6 +66,7 @@ export function AgentTrace({ run, beta }: { run: AgentRun; beta: Beta | null }) 
       </button>
       <div className={`${styles.agentBodyWrap} ${open ? styles.agentBodyOpen : ''}`}>
         <ol ref={list} className={styles.agentBody}>
+          {publicDemo && run.status === 'done' && <li className={styles.tPlan}>{t('demoDone')}</li>}
           {run.trace.map((it, i) =>
             it.kind === 'plan' ? (
               <li key={i} className={styles.tPlan}>

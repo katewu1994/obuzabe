@@ -116,6 +116,16 @@ Select a numbered marking to zoom in on the estimated tape, grade, start or fini
 
 ## Hosting on Vercel
 
+### Public sample wall
+
+The [public site](https://obuzabe-public.vercel.app/en) runs the TypeScript planner in a Web Worker. It uses cached geometry for six routes. It has no upload service, account storage, API handlers, model access or admin pages. Height, reach and route choices appear in shareable URLs.
+
+Run `pnpm build:public` after installing dependencies. The [export script](../scripts/build-public.mjs) builds an isolated app from an explicit list of inputs and prints a fresh `out/public-…` directory. The build needs Google Fonts. The public flag selects the UI and local transport. The isolation comes from shipping only static output.
+
+To update production, use only that new directory as the deployment root for the separate `obuzabe-public` project with framework preset **Other**. Keep it disconnected from Git and private services. Never deploy the repository root to this project. Verify both languages, playback and comparison without signing in. Confirm that admin, history and API URLs return 404.
+
+### Private full app
+
 The [Services configuration](../vercel.json) routes browser requests to Next.js. A private FastAPI service handles motion and vision over the `PYTHON_API_URL` binding. Vercel supplies this URL. Keep the Python service private and set a randomly generated `MOTION_SERVICE_TOKEN` as a server-side Secret for both services.
 
 Before deploying, enable Vercel Authentication for **All Deployments**, including the production domain. Everyone granted access shares one demo climber and can change settings, reset that climber and use paid model calls. The API origin checks supplement this sign-in requirement. Per-process quotas apply separately to each running instance.
