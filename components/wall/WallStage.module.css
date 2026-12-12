@@ -1,0 +1,53 @@
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 30% 0%, #2a2a33 0%, #17171c 55%, #0f1013 100%);
+  user-select: none;
+}
+
+.grab { cursor: grab; touch-action: none; }
+.grab:active { cursor: grabbing; }
+
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Leave room for the route or height heading and the playback controls. */
+.playback {
+  top: min(84px, 25%);
+  height: calc(100% - min(168px, 50%));
+}
+
+.zoom {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(16, 17, 21, 0.72);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line-2);
+  z-index: 3;
+}
+
+.zoom button {
+  width: 36px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+  background: none;
+  border: 0;
+}
+
+.zoom button + button { border-top: 1px solid var(--line); }
+.zoom button:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }

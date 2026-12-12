@@ -1,0 +1,142 @@
+.brand { display: inline-flex; align-items: center; gap: 10px; }
+.brandText { display: flex; flex-direction: column; line-height: 1; gap: 4px; }
+.brandText > :first-child { font-size: 19px; letter-spacing: 0.02em; }
+.brandSub { font-size: 9.5px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--text-3); }
+
+.lang {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.03);
+}
+.lang button {
+  border: 0;
+  background: none;
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+}
+.lang button:hover { color: var(--text); }
+.lang .langOn { background: var(--text); color: var(--bg); }
+
+.topbar {
+  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 18px 0 20px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(13, 14, 17, 0.85);
+  backdrop-filter: blur(14px);
+  position: relative;
+  z-index: 10;
+}
+.spacer { flex: 1; }
+
+.footer {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 20px;
+  font-size: 11.5px;
+  color: var(--text-3);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+.footer b { color: var(--text-2); font-weight: 500; }
+.footerBtn { background: none; border: 0; padding: 0; color: var(--text-3); text-decoration: underline dotted; text-underline-offset: 3px; font-size: 11.5px; }
+.footerBtn:hover { color: var(--text); }
+.credits {
+  position: absolute;
+  bottom: 38px;
+  right: 18px;
+  width: min(440px, calc(100vw - 36px));
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--shadow);
+  font-size: 12.5px;
+  color: var(--text-2);
+  z-index: 40;
+  animation: rise 0.25s var(--ease);
+}
+.credits ul { margin: 8px 0 0; padding-left: 16px; display: grid; gap: 6px; }
+.credits a { text-decoration: underline; text-underline-offset: 2px; }
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+a.pill:hover, button.pill:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.28); }
+.pillStrong { color: var(--text); }
+.dot { width: 10px; height: 10px; border-radius: 4px 5px 3px 4px; transform: rotate(-12deg); flex: none; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.badgeLime { background: rgba(200, 239, 107, 0.14); color: var(--lime); }
+.badgeAmber { background: rgba(255, 181, 71, 0.14); color: var(--amber); }
+.badgeRed { background: rgba(255, 107, 94, 0.14); color: var(--danger); }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-weight: 700;
+  font-size: 14.5px;
+  transition: transform 0.15s var(--ease), background 0.15s, border-color 0.15s;
+}
+.btn:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
+.btnLime { background: var(--lime); color: var(--lime-ink); }
+.btnLime:hover:not(:disabled) { background: #d6f784; }
+.btnGhost { background: rgba(255, 255, 255, 0.04); border-color: var(--line-2); color: var(--text); }
+.btnGhost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); }
+.btnDanger { background: rgba(255, 107, 94, 0.1); border-color: rgba(255, 107, 94, 0.35); color: #ff8f85; }
+.btnDanger:hover:not(:disabled) { background: rgba(255, 107, 94, 0.18); }
+
+@media (max-width: 760px) {
+  .topbar { gap: 8px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
+  .brand, .lang, .footerBtn { flex-shrink: 0; white-space: nowrap; }
+  .brandSub { display: none; }
+  .footer { font-size: 10.5px; padding: 0 12px; }
+}
+
+@media (max-width: 540px) {
+  .topbar:has(nav) { gap: 6px; padding-inline: 8px; }
+  .topbar:has(nav) .brandText { display: none; }
+  .topbar:has(nav) .pill { padding-inline: 8px; }
+  .lang button { padding-inline: 7px; }
+}

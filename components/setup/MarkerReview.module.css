@@ -1,0 +1,71 @@
+.back, .heading, .item {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.back {
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  margin-bottom: 6px;
+  color: var(--text-2);
+  font-size: 13px;
+  align-self: flex-start;
+}
+.back:hover { color: var(--lime); }
+.card { padding: 20px; }
+.heading svg { color: var(--lime); }
+.heading h1 { margin: 0 auto 0 0; font-size: 18px; line-height: 1.3; }
+.card p {
+  margin: 12px 0 0;
+  color: var(--text-2);
+  line-height: 1.65;
+  font-size: 13px;
+}
+.card .error { color: var(--amber); }
+.send { width: 100%; margin-top: 18px; }
+.spinner { animation: spin 1s linear infinite; }
+.pin { cursor: pointer; }
+.toggle {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: rgba(16, 17, 21, 0.8);
+  font-size: 13px;
+}
+.item {
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--panel);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.item:hover, .item[aria-pressed="true"] { border-color: var(--lime); background: var(--panel-2); }
+.item span {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  color: var(--bg);
+  font-weight: 900;
+  border-radius: 50%;
+}
+.item bdi {
+  margin-left: auto;
+  max-width: 55%;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: right;
+}
+.sample { flex-shrink: 0; margin: auto 0 18px; }

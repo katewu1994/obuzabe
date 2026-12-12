@@ -1,0 +1,87 @@
+/* ---------- shared admin shell ---------- */
+.page { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+.wrap { width: min(1120px, 100%); margin: 0 auto; padding: 28px 24px 48px; }
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+.head h1 { margin: 0; font-size: 36px; line-height: 1.1; }
+.head p { margin: 6px 0 0; color: var(--text-2); font-size: 14px; }
+.storageBadge { gap: 6px; }
+
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.card { border-radius: var(--radius-lg); border: 1px solid var(--line); background: var(--panel); padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.card h2 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-2); font-weight: 700; letter-spacing: 0.02em; }
+.card h2 svg { color: var(--lime); }
+.h2Gap { margin-top: 6px !important; }
+.span2 { grid-column: span 2; }
+.span3 { grid-column: 1 / -1; }
+.muted { color: var(--text-3); font-weight: 500; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.full { width: 100%; }
+
+/* memory */
+.memoryCard { background: radial-gradient(120% 120% at 0% 0%, rgba(200, 239, 107, 0.07), transparent 55%), var(--panel); }
+.memoryBody { display: grid; grid-template-columns: auto 1fr auto; gap: 22px; align-items: center; }
+.bigStat { display: flex; flex-direction: column; align-items: flex-start; }
+.bigStat span { font-size: 64px; line-height: 1; color: var(--lime); }
+.bigStat small { color: var(--text-3); font-size: 12px; margin-top: 4px; }
+.topSig { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.topSig small { color: var(--text-3); font-size: 12px; }
+.topSig strong { display: flex; align-items: center; gap: 8px; font-size: 17px; color: var(--text); }
+.topSig strong svg { color: var(--lime); flex: none; }
+.metaRow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.metaRow b { font-size: 13px; color: #ff8f85; }
+.memoryActions { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.memoryActions > small { color: var(--text-3); font-size: 11.5px; text-align: center; margin-top: -2px; }
+.memoryActions button, .memoryActions a { height: 42px; border-radius: 12px; white-space: nowrap; }
+
+/* toggle */
+.toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.toggle button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; border-radius: 12px; border: 1px solid var(--line-2); background: none; color: var(--text-2); font-size: 13px; font-weight: 700; }
+.toggle button:hover { color: var(--text); }
+.toggle .toggleOn { border-color: var(--lime); color: var(--lime); background: rgba(200, 239, 107, 0.08); }
+
+/* health */
+.health { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.health li { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.025); font-size: 13px; }
+.health li svg { color: var(--text-3); }
+.ms { margin-left: auto; color: var(--text-2); font-size: 12px; }
+.led { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.15); flex: none; }
+.ledOk { background: var(--lime); box-shadow: 0 0 10px var(--lime); }
+.ledNg { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+.ledWait { background: var(--amber); animation: blink 0.8s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: 0.3; } }
+
+/* personal */
+.meter { display: grid; grid-template-columns: 82px 1fr 40px; align-items: center; gap: 10px; font-size: 12.5px; color: var(--text-2); }
+.meter b { text-align: right; color: var(--text); font-size: 12px; }
+.meterBar { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.meterBar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--lime), var(--amber)); }
+.chipsBlock { display: flex; flex-direction: column; gap: 6px; }
+.chipsBlock > small { font-size: 12px; color: var(--text-3); }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px 3px 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); font-size: 12px; color: var(--text-2); }
+.chip svg { color: var(--lime); }
+.chip b { color: var(--text); font-size: 11.5px; }
+
+/* attempts table */
+.empty { margin: 0; padding: 22px 0; text-align: center; color: var(--text-3); font-size: 13px; }
+.tableWrap { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table th { text-align: left; font-size: 11px; font-weight: 700; color: var(--text-3); letter-spacing: 0.06em; padding: 0 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.table td { padding: 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.table tr:last-child td { border-bottom: 0; }
+.table td:first-child { display: flex; align-items: center; gap: 7px; }
+
+.toast { position: fixed; left: 50%; bottom: 56px; transform: translateX(-50%); z-index: 70; padding: 12px 18px; border-radius: 14px; background: var(--text); color: var(--bg); font-weight: 700; font-size: 14px; box-shadow: var(--shadow); animation: rise 0.35s var(--ease) both; white-space: nowrap; }
+
+@media (max-width: 960px) {
+  .grid { grid-template-columns: 1fr 1fr; }
+  .span2 { grid-column: 1 / -1; }
+  .memoryBody { grid-template-columns: auto 1fr; }
+  .memoryActions { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .grid { grid-template-columns: 1fr; }
+  .head { flex-direction: column; align-items: flex-start; }
+  .head h1 { font-size: 28px; }
+  .memoryBody { grid-template-columns: 1fr; }
+}
