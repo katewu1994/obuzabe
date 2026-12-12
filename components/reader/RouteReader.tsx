@@ -1,5 +1,6 @@
 'use client';
 
+import { publicDemo } from '@/lib/publicDemo/client';
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
@@ -32,8 +33,8 @@ export function RouteReader({ routeId }: { routeId: RouteId }) {
   const goals = (search.get('g') ?? 'stable').split(',').filter((g): g is Goal => (GOALS as readonly string[]).includes(g));
   const parsed = preferenceSchema.safeParse({ signature: search.get('sig'), mode: search.get('mode') });
   const req: AgentRequest = {
-    routeId, heightCm, ape, mobility, goals, choice: parsed.success ? parsed.data : null,
-    checkMemory: !parsed.success && search.get('mode') !== 'skip',
+    routeId, heightCm, ape, mobility, goals, choice: !publicDemo && parsed.success ? parsed.data : null,
+    checkMemory: !publicDemo && !parsed.success && search.get('mode') !== 'skip',
   };
   // Each route/profile/choice owns its result, dismissal and playback state.
   return <Reading key={JSON.stringify(req)} req={req} />;
@@ -178,7 +179,7 @@ function Reading({ req }: { req: AgentRequest }) {
   return (
     <div className={styles.shell}>
       <GlyphDefs />
-      <TopBar showHistory>
+      <TopBar showHistory={!publicDemo}>
         <nav className={styles.routeSwitch} aria-label={t('reader.routes')}>
           {ROUTE_IDS.map((id) => (
             <Link key={id} href={`/route/${id}?${query()}`} className={`${styles.rsItem} ${id === routeId ? styles.rsOn : ''}`} style={{ ['--rc' as string]: ROUTES[id].color }}>
@@ -295,7 +296,7 @@ function Reading({ req }: { req: AgentRequest }) {
               </div>
             )}
           </section>
-          <div className={styles.actions}>
+          {!publicDemo && <div className={styles.actions}>
             {saved && (
               <div className={styles.savedAttempt}>
                 <span role="status">{t('stuck.saved', { hold: saved.hold, times: saved.times })}</span>
@@ -310,7 +311,7 @@ function Reading({ req }: { req: AgentRequest }) {
             <button type="button" className={`${ui.btn} ${ui.btnLime}`} disabled={saving || !beta} onClick={onSent}>
               <PartyPopper size={17} /> {t('beta.sent')}
             </button>
-          </div>
+          </div>}
         </aside>
       </main>
       <FooterNote />

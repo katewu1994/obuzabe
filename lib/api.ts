@@ -1,4 +1,5 @@
-/** Browser transport. Planning, storage and credentials stay behind the route handlers. */
+import { publicDemo, runSample } from './publicDemo/client';
+import { WALL } from './wall';
 import type { z } from 'zod';
 import type { AgentRequest, DemoSettings, Health, MarkerProvider, MarkerResult, MemorySnapshot, stuckSchema, VisionResult } from './contracts';
 import type { AgentEvent, Beta, Shape } from './types';
@@ -12,6 +13,7 @@ export type CompareResult = {
 };
 
 async function request(path: string, data?: unknown, signal?: AbortSignal) {
+  if (publicDemo) throw new Error('private_api_disabled');
   const timeout = AbortSignal.timeout(path === 'agent' ? 60000 : 30000);
   const res = await fetch('/api/' + path, {
     method: data === undefined ? 'GET' : 'POST', cache: 'no-store',
@@ -53,12 +55,17 @@ export async function* readEvents(stream: ReadableStream<Uint8Array>): AsyncGene
 }
 
 export async function* streamAgent(req: AgentRequest, signal?: AbortSignal) {
+  if (publicDemo) {
+    yield* await runSample({ kind: 'read', input: req }, signal);
+    return;
+  }
   const res = await request('agent', req, signal);
   if (!res.body || !res.headers.get('content-type')?.startsWith('text/event-stream')) throw new Error('invalid_stream');
   yield* readEvents(res.body);
 }
 
 export function planCompare(routeId: RouteId, h1: number, h2: number, ape = 1, signal?: AbortSignal) {
+  if (publicDemo) return runSample({ kind: 'compare', input: { routeId, h1, h2, ape } }, signal);
   return json<CompareResult>('compare', { routeId, h1, h2, ape }, signal);
 }
 
@@ -77,6 +84,9 @@ export const admin = {
 };
 
 export function analyzePhoto(file: Blob | 'sample') {
+  if (publicDemo && file === 'sample') return Promise.resolve<VisionResult>({
+    status: 'cached', serverOnly: true, sha256: WALL.sha256, ...WALL.stats, wall: WALL,
+  });
   if (file === 'sample') return json<VisionResult>('vision', { sample: true });
   const form = new FormData();
   form.set('file', file);
@@ -84,6 +94,7 @@ export function analyzePhoto(file: Blob | 'sample') {
 }
 
 export async function readPhotoMarkers(photo: Blob, provider: MarkerProvider, signal: AbortSignal) {
+  if (publicDemo) throw new Error('private_api_disabled');
   const res = await fetch('/api/vision/markers', {
     method: 'POST', cache: 'no-store', headers: { 'X-Vision-Provider': provider }, body: photo,
     signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),

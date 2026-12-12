@@ -4,6 +4,7 @@
     "history": "History",
     "home": "Home",
     "tagline": "Bouldering routes for your reach",
+    "demoDescription": "Public demo · Plans run in your browser. No climbing history is saved.",
     "description": "An AI agent that reads a bouldering route from a wall photo for your height, remembers where you got stuck, and plans around it."
   },
   "lang": {
@@ -88,6 +89,7 @@
     "finish": "Finish"
   },
   "setup": {
+    "demoHero": "Pick a route.",
     "heroA": "Snap the wall.",
     "heroB": "Read it with your body.",
     "trySample": "Try the sample wall",
@@ -182,6 +184,8 @@
     "localRecord": "Local record",
     "title": "Planning trace",
     "server": "Server",
+    "demoThinking": "Finding moves for your reach…",
+    "demoDone": "Your browser calculated the moves and tips using the sample wall.",
     "thinking": "Reading the route from your memory and body…",
     "summary": "{requests} external requests · {ms}s",
     "stopped": "Stopped after {requests} external requests.",

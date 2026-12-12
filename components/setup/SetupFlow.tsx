@@ -1,5 +1,6 @@
 'use client';
 
+import { publicDemo } from '@/lib/publicDemo/client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { ArrowRight, Camera, Check, GitCompareArrows, ImageUp, Ruler, Sparkles, User } from 'lucide-react';
@@ -83,7 +84,7 @@ export function SetupFlow({ compactUploads = false }: { compactUploads?: boolean
   }, [phase]);
 
   async function choose(file: Blob | 'sample') {
-    if (busy) return;
+    if (busy || (publicDemo && file !== 'sample')) return;
     setBusy(true);
     setFailed(false);
     setPhase('photo');
@@ -143,13 +144,13 @@ export function SetupFlow({ compactUploads = false }: { compactUploads?: boolean
   return (
     <div className={`${styles.shell} ${phase === 'route' ? styles.choosing : ''}`}>
       <GlyphDefs />
-      <TopBar showHistory />
+      <TopBar showHistory={!publicDemo} />
       <main className={styles.main}>
         <section
           className={`${styles.stageWrap} ${dragOver ? styles.dragOver : ''}`}
           onDragOver={(e) => {
             e.preventDefault();
-            setDragOver(true);
+            if (!publicDemo) setDragOver(true);
           }}
           onDragLeave={() => setDragOver(false)}
           onDrop={(e) => {
@@ -217,7 +218,7 @@ export function SetupFlow({ compactUploads = false }: { compactUploads?: boolean
           {phase === 'photo' && (
             <div className={styles.hero}>
               <h1 className={`display ${styles.heroTitle}`}>
-                {t('setup.heroA')}
+                {publicDemo ? t('setup.demoHero') : t('setup.heroA')}
                 <br />
                 <span>{t('setup.heroB')}</span>
               </h1>
@@ -225,21 +226,24 @@ export function SetupFlow({ compactUploads = false }: { compactUploads?: boolean
                 <button type="button" className={`${ui.btn} ${ui.btnLime} ${styles.big}`} onClick={() => void choose('sample')} disabled={busy}>
                   <Sparkles size={18} /> {t('setup.trySample')}
                 </button>
-                <button type="button" className={`${ui.btn} ${ui.btnGhost} ${styles.big}`} onClick={() => fileRef.current?.click()} disabled={busy}>
-                  <ImageUp size={18} /> {t('setup.upload')}
-                </button>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  hidden
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void choose(f);
-                    e.target.value = '';
-                  }}
-                />
+                {!publicDemo && <>
+                  <button type="button" className={`${ui.btn} ${ui.btnGhost} ${styles.big}`} onClick={() => fileRef.current?.click()} disabled={busy}>
+                    <ImageUp size={18} /> {t('setup.upload')}
+                  </button>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    hidden
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void choose(f);
+                      e.target.value = '';
+                    }}
+                  />
+                </>}
               </div>
+              {publicDemo && <p className={styles.demo}>{t('app.demoDescription')}</p>}
               {failed && <div role="alert" className={styles.notice}>{t('common.requestError')}</div>}
               {vision && vision.status !== 'cached' && (
                 <div className={styles.notice} role="status">
