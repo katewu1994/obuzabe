@@ -79,8 +79,9 @@ function Reading({ req }: { req: AgentRequest }) {
   const [attempt, setAttempt] = useState(0);
   const run = useAgentRun(req, attempt);
   const pending = !dismissed && run.status === 'done' ? run.memory : undefined;
-  const matches = pending ? run.betas[0]?.steps.flatMap(({ index, signature }) =>
-    signature && pending.steps.includes(index) ? [{ index, signature }] : []) : undefined;
+  const recommended = run.betas[0];
+  const matches = pending ? recommended?.steps.filter(s =>
+    s.index > 0 && s.signature && pending.steps.includes(s.index)) : undefined;
   const promptOpen = !!matches?.length;
   const [betaId, setBetaId] = useState<string | null>(null);
   const beta = run.betas.find((b) => b.betaId === betaId) ?? run.betas[0] ?? null;
@@ -174,12 +175,12 @@ function Reading({ req }: { req: AgentRequest }) {
           ))}
         </nav>
         <Link href="/" className={`${ui.pill} ${ui.pillStrong}`} title={t('reader.editBody')}>
-          <SlidersHorizontal size={14} />
+          <SlidersHorizontal size={14} className={styles.heightIcon} />
           <span className="mono">{heightCm} cm</span>
           <span className={`${styles.pillSep} ${styles.hideNarrow}`} />
           <span className={styles.hideNarrow}>{t(`mobility.${mobility}`)}</span>
         </Link>
-        <Link href={`/route/${routeId}/compare?h1=${heightCm}&h2=${heightCm <= 171 ? 180 : 162}&ape=${ape.toFixed(2)}`} className={ui.pill}>
+        <Link href={`/route/${routeId}/compare?h1=${heightCm}&h2=${heightCm <= 171 ? 180 : 162}&ape=${ape.toFixed(2)}`} className={ui.pill} aria-label={t('reader.compare')}>
           <GitCompareArrows size={14} /> <span className={styles.hideNarrow}>{t('reader.compare')}</span>
         </Link>
       </TopBar>
@@ -297,6 +298,8 @@ function Reading({ req }: { req: AgentRequest }) {
         <MemoryCard
           entry={pending.entry}
           routeId={routeId}
+          beta={recommended}
+          dims={dims}
           steps={matches}
           saving={choosing}
           error={memoryFailed}

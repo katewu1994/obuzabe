@@ -10,7 +10,7 @@ export function TopBar({ children }: { children?: ReactNode }) {
   const t = useTranslations('app');
   return (
     <header className={styles.topbar}>
-      <Brand name={t('name')} sub="obuzabe" />
+      <Brand name={t('name')} />
       {children}
       <div className={styles.spacer} />
       <Suspense>

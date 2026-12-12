@@ -6,6 +6,36 @@ import { PHOTO, ROUTES } from '@/lib/wall';
 type Cached = Extract<VisionResult, { status: 'cached' }>;
 type Upload = Exclude<VisionResult, Cached>;
 
+function photoCanvas(image: ImageBitmap) {
+  const canvas = document.createElement('canvas');
+  const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
+  canvas.width = Math.max(1, Math.round(image.width * scale));
+  canvas.height = Math.max(1, Math.round(image.height * scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('canvas_unavailable');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return { canvas, ctx };
+}
+
+// Leave room for multipart headers under the default Vercel request limit.
+// Preserve small files byte-for-byte so registered photos keep their hash.
+export async function compactPhoto(file: Blob) {
+  const limit = 4 * 1024 * 1024;
+  if (file.size <= limit) return file;
+  if (file.size > 2 * limit) throw new Error('too_large');
+  const image = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  try {
+    const { canvas } = photoCanvas(image);
+    const result = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+    if (!result || result.size > limit) throw new Error('too_large');
+    return result;
+  } finally {
+    image.close();
+  }
+}
+
 export type PhotoPreview = {
   image: Blob; width: number; height: number;
   candidates: RouteCandidate[];
@@ -49,15 +79,7 @@ export async function preparePreview(file: Blob, result: Upload): Promise<PhotoP
       return { image: file, width, height, serverOnly: true, provider: null, candidates: [], wall };
     }
     // Display the exact pixels sent on opt-in. Re-encoding removes EXIF.
-    const canvas = document.createElement('canvas');
-    const scale = Math.min(1, 1600 / Math.max(width, height));
-    canvas.width = Math.max(1, Math.round(width * scale));
-    canvas.height = Math.max(1, Math.round(height * scale));
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('canvas_unavailable');
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    const { canvas, ctx } = photoCanvas(source);
     const { photoCandidates } = await import('@/lib/vision/photoCandidates');
     const candidates = photoCandidates(width, height, wall, () => ctx.getImageData(0, 0, canvas.width, canvas.height));
     const image = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.91));

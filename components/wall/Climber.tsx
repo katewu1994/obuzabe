@@ -18,40 +18,139 @@ type Props = BodyFrame & {
   ghost?: boolean;
 };
 
-const STROKE = { upperArm: 0.05, foreArm: 0.04, thigh: 0.065, shank: 0.05 };
+// Widths are thousandths of height. Each path runs from 0 to 100 along
+// its local y axis. Only that axis foreshortens, leaving joint caps round.
+function bone(from: Vec, to: Vec, scale: number) {
+  const dx = to.x - from.x, dy = to.y - from.y;
+  const angle = Math.atan2(-dx, dy) * 180 / Math.PI;
+  const length = Math.hypot(dx, dy) / scale;
+  const transform = `translate(${from.x} ${from.y}) rotate(${angle}) scale(${scale})`;
+  return { transform, stretch: `scale(1 ${length / 100})`, length };
+}
+
+type LimbProps = {
+  root: Vec;
+  joint: Vec;
+  end: Vec;
+  scale: number;
+  side: number;
+  color: string;
+  look: ClimberLook;
+};
+
+function Arm({ root, joint, end, scale, side, color, look }: LimbProps) {
+  const upper = bone(root, joint, scale);
+  const lower = bone(joint, end, scale);
+  return (
+    <g fill={color}>
+      <g transform={upper.transform}>
+        <circle r="31" fill={look.shirt} />
+        <g transform={upper.stretch}>
+          <path d="M-26 0H26C31 47 23 70 20 100H-20C-21 75-30 58-26 0Z" />
+          <path d="M-25 40Q-21 75-15 86L-8 100H-20Q-22 76-27 48Z" fill="#25203c" opacity=".18" />
+          <path d="M-31 0H31L35 42Q3 51-35 42Z" fill={look.shirt} />
+          <path d="M-31 0L-18 38Q7 45 34 37L35 43Q3 52-35 43Z" fill="#202533" opacity=".18" />
+        </g>
+      </g>
+      <g transform={lower.transform}>
+        <circle r="20" />
+        <g transform={lower.stretch}>
+          <path d="M-20 0C-29 25-15 53-13 100H13C13 68 35 33 20 0Z" />
+          <path d="M-20 0C-29 25-15 53-13 100H-6C-8 53-22 28-20 0Z" fill="#262445" opacity=".18" />
+          <path d="M-15 80Q0 82 16 80L15 86Q0 88-14 86Z" fill="#fffaf2" opacity=".9" />
+        </g>
+      </g>
+      {/* Mirrored grips leave room for both hands on the same anchor. */}
+      <g transform={`translate(${end.x} ${end.y}) scale(${side * scale} ${scale})`}>
+        <path d="M0 9Q-7-9 4-17Q15-24 28-17Q39-10 36 3Q33 16 16 19Q5 19 0 9Z"
+          fill={shadeHex(color, .18)} stroke="#302a4a" strokeWidth="3" strokeOpacity=".35" />
+        <path d="M6-12L7-5M16-15L17-7M26-13L27-7" fill="none" stroke="#423c61" strokeWidth="4" strokeLinecap="round" opacity=".35" />
+      </g>
+    </g>
+  );
+}
+
+function Leg({ root, joint, end, scale, side, color, look }: LimbProps) {
+  const thigh = bone(root, joint, scale);
+  const calf = bone(joint, end, scale);
+  return (
+    <g fill={color}>
+      <g transform={`${calf.transform} ${calf.stretch}`}>
+        <path d="M-25 0C-39 38-14 56-14 100H14C12 67 40 28 25 0Z" />
+        <path d="M-25 0C-39 38-14 56-14 100H-6C-4 61-26 45-19 18Q4 12 27 11L25 0Z" fill="#231f41" opacity=".22" />
+      </g>
+      <g transform={thigh.transform}>
+        <circle r="42" fill="#41405c" />
+        <g transform={thigh.stretch}>
+          <path d="M-38 0H38Q39 63 25 100H-25Q-38 54-38 0Z" />
+          <path d="M-42 0H42L40 54Q8 62-43 54Z" fill="#41405c" />
+          <path d="M-42 0L-24 48Q4 56 40 48V55Q8 63-43 55Z" fill="#26263e" />
+          <path d="M-42 46Q0 54 40 46" fill="none" stroke="#aaa8ca" strokeWidth="4" />
+        </g>
+        <circle cy={thigh.length} r="25" />
+      </g>
+      {/* Toe at the contact, heels pointing away from a shared foothold. */}
+      <g transform={`translate(${end.x} ${end.y}) scale(${side * scale} ${scale})`}>
+        <path d="M-17-14Q0-9 16-22L27-10Q45-6 45 8Q43 20 21 20L-12 16Q-23 13-17-14Z" fill={look.shoe} />
+        <path d="M-15 8Q12 14 44 6Q43 18 19 17L-12 14Z" fill={look.ring} />
+        <path d="M8-14L25-3L15 2L1-10Z" fill="#fffaf2" />
+      </g>
+    </g>
+  );
+}
+
+const shirt = `M-42-29Q0-18 42-29L121-12Q143-7 136 25
+  C124 96 91 148 96 213L104 245Q109 259 100 264
+  Q0 285-100 264Q-109 258-104 245L-96 213C-91 148-124 96-136 25Q-143-7-121-12Z`;
+
+// The back stays upright. The shoulders are at y=0 and the hip line at y=288.
+const Back = memo(function Back({ look }: { look: ClimberLook }) {
+  return (
+    <g>
+      <path d="M-109 251H109L121 314Q88 344 0 335Q-88 344-121 314Z" fill="#41405c" />
+      <path d={shirt} fill={look.shirt} />
+      <path d={shirt} fill="url(#shirt-shade)" />
+      <path d="M-125 9Q-79-4-41-21Q-17 1 27-12Q0 13-47-5Z" fill="#fff" opacity=".45" />
+      <path d="M-125 43Q-73 133-89 185L-47 230L-96 213Q-94 132-125 43ZM124 44Q86 129 95 195L47 222L75 187Q70 113 124 44ZM95 216L93 244L8 256Z" fill="#20243b" opacity=".12" />
+      {/* Small two-peak print at the nape */}
+      <path d="M-31 58L-6 29L1 38L-15 58ZM-7 58L12 35L32 58H18L12 51L6 58Z" fill="#23243a" opacity=".78" />
+      {/* Webbing, chalk bag and rolled rim */}
+      <path d="M-104 245Q0 266 104 245L105 260Q0 282-105 260Z" fill="#2b2b43" />
+      <path d="M-34 263L-30 314Q-28 332 0 332Q32 332 34 314L38 263Z" fill="#212036" opacity=".5" />
+      <path d="M-32 265H32L28 310Q23 322 0 322Q-23 322-28 310Z" fill="#f5bc59" />
+      <path d="M20 268L17 304Q13 319-22 315Q13 331 28 310L32 268Z" fill="#cb7546" />
+      <rect x="-36" y="255" width="72" height="17" rx="8" fill="#fff5d8" />
+      <rect x="-10" y="286" width="20" height="10" rx="2" fill="#584055" />
+      {/* Neck, collar and tousled hair */}
+      <path d="M-25-68H25L30-23Q0-5-30-23Z" fill={look.limb} />
+      <path d="M-26-63H26L27-40L-25-30Z" fill="#302641" opacity=".3" />
+      <path d="M-42-29Q0-9 42-29Q11 9-42-29Z" fill="#282437" opacity=".6" />
+      <g transform="translate(0 -95)">
+        <ellipse cx="-54" cy="10" rx="11" ry="16" fill={look.limb} />
+        <ellipse cx="54" cy="10" rx="11" ry="16" fill={look.limb} />
+        <path d="M-53 12Q-73-21-44-44L-53-49Q-32-61-13-58L-18-68Q14-70 31-54Q59-50 60-21L66-23Q61-2 52 10L48 34L39 29Q35 48 14 55L16 48Q-15 63-42 41L-40 31L-50 35Z"
+          fill={look.hair} stroke="#f6e4dc" strokeWidth="4" strokeOpacity=".25" strokeLinejoin="round" />
+        <path d="M-52-4Q-49-44-6-47L-14-37Q11-48 37-30Q2-39-31-10L-26-22Z" fill="#fff" opacity=".2" />
+        <path d="M-39 24Q15 44 48-6Q39 36 6 41L11 33Q-18 43-39 24Z" fill="#0e0b1c" opacity=".5" />
+      </g>
+    </g>
+  );
+});
 
 /** Back-view flat climber. All sizes scale with height (spec 12.2). */
 export const Climber = memo(function Climber(props: Props) {
   const { d, hip, hipZ, ends, contacts, moving, target, look = LOOK_LIME, lockOff, barnAxis, ghost } = props;
   const H = d.H;
-  const sc = { x: hip.x, y: hip.y + d.torso };
   const { roots, joints } = projectBody(props);
-  const { LH: sL, RH: sR, LF: hL, RF: hR } = roots;
-  const { LH: eL, RH: eR, LF: kL, RF: kR } = joints;
-
-  const P = (v: Vec) => toSvg(v);
-  const seg = (a: Vec, b: Vec, w: number, color: string, key: string) => {
-    const p = P(a), q = P(b);
-    return <line key={key} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={color} strokeWidth={w * H} strokeLinecap="round" />;
-  };
-  const limbColor = (l: Limb) => (moving === l ? '#e4e1ff' : look.limb);
-  const legColor = (l: Limb) => (moving === l ? '#d9d5ff' : shadeHex(look.limb, l === 'LF' ? -0.18 : -0.09));
-  const armColor = (l: Limb) => (lockOff === l ? '#ffb547' : limbColor(l));
-
-  // torso: rounded trapezoid from shoulder line to hip line
-  const tw = d.shoulderW * 1.02, bw = d.hipW * 1.12;
-  const top = P({ x: sc.x, y: sc.y + 0.012 * H });
-  const waist = P(hip);
-  const bot = P({ x: hip.x, y: hip.y - 0.015 * H });
-  const half = bw / 2;
-  const r = 0.03 * H;
-  const torso = `M${top.x - tw / 2 + r},${top.y}
-    L${top.x + tw / 2 - r},${top.y} Q${top.x + tw / 2},${top.y} ${top.x + tw / 2 - 0.004 * H},${top.y + r}
-    L${bot.x + half},${bot.y - r * 0.4} Q${bot.x + half},${bot.y} ${bot.x + half - r * 0.6},${bot.y}
-    L${bot.x - half + r * 0.6},${bot.y} Q${bot.x - half},${bot.y} ${bot.x - half},${bot.y - r * 0.4}
-    L${top.x - tw / 2 + 0.004 * H},${top.y + r} Q${top.x - tw / 2},${top.y} ${top.x - tw / 2 + r},${top.y}Z`;
-  const headR = 0.06 * H;
-  const head = P({ x: sc.x, y: sc.y + 0.035 * H + headR });
+  const scale = H / 1000;
+  const shoulder = toSvg({ x: hip.x, y: hip.y + d.torso });
+  const backTransform = `translate(${shoulder.x} ${shoulder.y}) scale(${scale})`;
+  const limb = (l: Limb) => ({
+    root: toSvg(roots[l]), joint: toSvg(joints[l]), end: toSvg(ends[l]),
+    side: l[0] === 'L' ? -1 : 1, scale, look,
+  });
+  const armColor = (l: Limb) => lockOff === l ? '#ffb547' : moving === l ? '#e4e1ff' : look.limb;
+  const legColor = (l: Limb) => moving === l ? '#d9d5ff' : shadeHex(look.limb, l === 'LF' ? -0.18 : -0.09);
   const ringR = 0.05 * H;
   const depth = hipZ === undefined ? 0 : Math.max(0, Math.min(1, (hipZ - d.dH) / (0.13 * H)));
 
@@ -60,67 +159,31 @@ export const Climber = memo(function Climber(props: Props) {
       {/* barn-door axis (spec 6.4) */}
       {barnAxis && (
         <line
-          x1={P(barnAxis[0]).x} y1={P(barnAxis[0]).y} x2={P(barnAxis[1]).x} y2={P(barnAxis[1]).y}
+          x1={toSvg(barnAxis[0]).x} y1={toSvg(barnAxis[0]).y} x2={toSvg(barnAxis[1]).x} y2={toSvg(barnAxis[1]).y}
           stroke="#ff6b5e" strokeWidth={0.9} strokeDasharray="2.5 2" strokeLinecap="round"
         />
       )}
       {hipZ !== undefined && (
-        <path d={torso} transform={`translate(${hipZ * 0.23},${hipZ * 0.3})`}
-          fill="#11111e" opacity={0.42 - 0.18 * depth} filter="url(#soft)" />
+        <g transform={`translate(${hipZ * 0.23},${hipZ * 0.3})`} filter="url(#soft)" opacity={0.42 - 0.18 * depth}>
+          <path d={shirt} transform={backTransform} fill="#11111e" />
+        </g>
       )}
       {/* contact rings */}
       {(Object.keys(ends) as Limb[]).map((l) =>
         contacts[l] && moving !== l ? (
-          <circle key={`ring-${l}`} cx={P(ends[l]).x} cy={P(ends[l]).y} r={ringR} fill="none" stroke={look.ring} strokeWidth={0.75} opacity={0.95} />
+          <circle key={`ring-${l}`} cx={toSvg(ends[l]).x} cy={toSvg(ends[l]).y} r={ringR} fill="none" stroke={look.ring} strokeWidth={0.75} opacity={0.95} />
         ) : null,
       )}
       {target && (
-        <circle cx={P(target).x} cy={P(target).y} r={ringR * 1.1} fill="none" stroke="#f4f1e8" strokeWidth={0.7} strokeDasharray="2 1.6" className="spin-slow" />
+        <circle cx={toSvg(target).x} cy={toSvg(target).y} r={ringR * 1.1} fill="none" stroke="#f4f1e8" strokeWidth={0.7} strokeDasharray="2 1.6" className="spin-slow" />
       )}
-      {/* Fingers and toes touch the exact anchor. The two palms and heels
-          extend to opposite sides, including when a second limb joins. */}
-      <g>
-        {seg(sL, eL, STROKE.upperArm, armColor('LH'), 'ual')}
-        {seg(eL, ends.LH, STROKE.foreArm, shadeHex(armColor('LH'), -0.09), 'fal')}
-        {seg(sR, eR, STROKE.upperArm, armColor('RH'), 'uar')}
-        {seg(eR, ends.RH, STROKE.foreArm, shadeHex(armColor('RH'), -0.09), 'far')}
-      </g>
-      {(['LH', 'RH'] as const).map((l) => (
-        <circle key={l} cx={P(ends[l]).x + (l === 'LH' ? -1 : 1) * 0.02 * H} cy={P(ends[l]).y}
-          r={0.021 * H} fill={moving === l ? '#f3f1ff' : shadeHex(look.limb, 0.15)} />
-      ))}
-      {/* legs */}
-      {seg(hL, kL, STROKE.thigh, legColor('LF'), 'tl')}
-      {seg(kL, ends.LF, STROKE.shank, shadeHex(legColor('LF'), -0.12), 'sl')}
-      {seg(hR, kR, STROKE.thigh, legColor('RF'), 'tr')}
-      {seg(kR, ends.RF, STROKE.shank, shadeHex(legColor('RF'), -0.12), 'sr')}
-      {(['LF', 'RF'] as const).map((l) => {
-        const p = P(ends[l]);
-        const dir = l === 'LF' ? -1 : 1;
-        return (
-          <g key={l}>
-            <ellipse cx={p.x + dir * 0.027 * H} cy={p.y} rx={0.03 * H} ry={0.019 * H} fill={look.shoe} />
-            <ellipse cx={p.x + dir * 0.027 * H} cy={p.y + 0.01 * H} rx={0.026 * H} ry={0.006 * H} fill={look.ring} opacity={0.9} />
-          </g>
-        );
-      })}
-      {/* shorts */}
-      <rect x={waist.x - (d.hipW * 1.2) / 2} y={waist.y - 0.009 * H} width={d.hipW * 1.2} height={0.07 * H}
-        rx={0.018 * H} fill="#2b2c3a" />
+      <Arm {...limb('LH')} color={armColor('LH')} />
+      <Arm {...limb('RH')} color={armColor('RH')} />
+      <Leg {...limb('LF')} color={legColor('LF')} />
+      <Leg {...limb('RF')} color={legColor('RF')} />
       {/* The torso occludes hands touching the wall in front of the chest. */}
-      <g>
-        <path d={torso} fill={look.shirt} />
-        <path d={`M${top.x},${top.y + 0.02 * H} L${bot.x},${bot.y - 0.01 * H}`} stroke="#000" strokeOpacity={0.12} strokeWidth={0.008 * H} strokeLinecap="round" />
-        <path d={torso} fill="url(#shirt-shade)" opacity={0.4} />
-        {/* chalk bag */}
-        <rect x={bot.x - 0.03 * H} y={bot.y - 0.025 * H} width={0.06 * H} height={0.05 * H} rx={0.014 * H} fill="#f0cf73" />
-        <rect x={bot.x - 0.032 * H} y={bot.y - 0.03 * H} width={0.064 * H} height={0.012 * H} rx={0.006 * H} fill="#f6f3ea" />
-        {/* head (back view: mostly hair) */}
-        <rect x={head.x - 0.016 * H} y={head.y + headR * 0.6} width={0.032 * H} height={0.04 * H} rx={0.01 * H} fill="#e9b99a" />
-        <circle cx={head.x - headR * 0.92} cy={head.y + headR * 0.1} r={headR * 0.22} fill="#e2ad8d" />
-        <circle cx={head.x + headR * 0.92} cy={head.y + headR * 0.1} r={headR * 0.22} fill="#e2ad8d" />
-        <circle cx={head.x} cy={head.y} r={headR} fill={look.hair} />
-        <path d={`M${head.x - headR * 0.55},${head.y - headR * 0.55} Q${head.x},${head.y - headR * 1.05} ${head.x + headR * 0.6},${head.y - headR * 0.5}`} stroke="#fff" strokeOpacity={0.14} strokeWidth={0.012 * H} fill="none" strokeLinecap="round" />
+      <g transform={backTransform}>
+        <Back look={look} />
       </g>
     </g>
   );
@@ -136,9 +199,9 @@ export function ClimberDefs() {
   return (
     <defs>
       <linearGradient id="shirt-shade" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stopColor="#000" stopOpacity="0" />
-        <stop offset="0.55" stopColor="#000" stopOpacity="0" />
-        <stop offset="1" stopColor="#000" stopOpacity="0.5" />
+        <stop offset="0" stopColor="#fff" stopOpacity=".25" />
+        <stop offset=".42" stopColor="#fff" stopOpacity="0" />
+        <stop offset="1" stopColor="#232037" stopOpacity=".23" />
       </linearGradient>
     </defs>
   );

@@ -4,7 +4,7 @@ import os
 import secrets
 from threading import Lock
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
@@ -22,14 +22,19 @@ async def health():
     return {"status": "ok", "version": 1}
 
 
-def _authorize(request: Request) -> None:
-    secret = os.getenv("MOTION_SERVICE_TOKEN")
+def require_service_token(request: Request) -> None:
+    secret = os.getenv("MOTION_SERVICE_TOKEN", "").strip()
     if not secret:
-        return
+        raise HTTPException(503, "Service unavailable")
     values = request.headers.getlist("authorization")
     scheme, _, credential = values[0].partition(" ") if len(values) == 1 else ("", "", "")
     if scheme.lower() != "bearer" or not secrets.compare_digest(credential.encode(), secret.encode()):
         raise HTTPException(401, "Unauthorized", headers={"WWW-Authenticate": "Bearer"})
+
+
+def _authorize_local(request: Request) -> None:
+    if os.getenv("MOTION_SERVICE_TOKEN"):
+        require_service_token(request)
 
 
 async def _read_request(request: Request) -> SolveRequest:
@@ -75,8 +80,7 @@ def _solve(request: SolveRequest) -> SolveResponse:
         _busy.release()
 
 
-@app.post("/v1/solve")
+@app.post("/v1/solve", dependencies=[Depends(_authorize_local)])
 async def solve(request: Request) -> SolveResponse:
-    _authorize(request)
     payload = await _read_request(request)
     return await run_in_threadpool(_solve, payload)

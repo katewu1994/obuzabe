@@ -18,6 +18,30 @@ isolatedDemo();
 const signature = 'LF|up-left|<0.7|jug';
 const attempt = { signature, routeId: 'coral', step: 9, heightCm: 162, holdId: 'C08', reason: 'reach' } as const;
 
+it('allows only the deployed HTTPS origins and separates production from previews', async () => {
+  vi.stubEnv('VERCEL', '1');
+  vi.stubEnv('VERCEL_ENV', 'production');
+  vi.stubEnv('VERCEL_URL', 'build.vercel.app');
+  vi.stubEnv('VERCEL_BRANCH_URL', 'branch.vercel.app');
+  vi.stubEnv('VERCEL_PROJECT_PRODUCTION_URL', 'demo.example.org');
+  const check = async (host: string, origin = 'https://' + host, site = 'same-origin') =>
+    (await vision(post({ sample: true }, { host, origin, 'Sec-Fetch-Site': site }))).status;
+  for (const host of ['build.vercel.app', 'branch.vercel.app', 'demo.example.org']) {
+    expect(await check(host)).toBe(200);
+  }
+  for (const host of ['localhost', 'other.vercel.app', 'demo.example.org.invalid']) {
+    expect(await check(host)).toBe(403);
+  }
+  expect(await check('demo.example.org', 'http://demo.example.org')).toBe(403);
+  expect(await check('demo.example.org', 'https://build.vercel.app')).toBe(403);
+  expect(await check('demo.example.org', undefined, 'cross-site')).toBe(403);
+  vi.stubEnv('VERCEL_ENV', 'preview');
+  expect(await check('demo.example.org')).toBe(403);
+  expect(await check('build.vercel.app')).toBe(200);
+  vi.stubEnv('VERCEL', '');
+  expect(await check('build.vercel.app')).toBe(403);
+});
+
 it('rejects cross-origin actions, invalid content types, oversized bodies and unknown fields', async () => {
   const denied: Record<string, string>[] = [{ Origin: 'https://example.org' }, { host: 'example.org' }];
   for (const headers of denied) {

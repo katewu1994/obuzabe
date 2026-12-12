@@ -5,6 +5,7 @@ import type { CostCtx } from '../planner/cost';
 import type { Profile } from '../server/profiles';
 import { Budget, RequestError, serialized } from '../server/limits';
 import { transaction, type Query } from './driver';
+import { climberId } from './memory';
 
 const moveUid = (from: string, to: string) => from + '>' + to;
 
@@ -12,13 +13,16 @@ const moveUid = (from: string, to: string) => from + '>' + to;
  * MOVE costs are scratch space and can change on the very next search. */
 export async function saveRecommendation(budget: Budget, { graph, version }: Profile, beta: Beta,
   mode: 'baseline' | 'avoid' | 'practice' = 'baseline') {
-  const pid = graph.profileId, cid = process.env.DEMO_CLIMBER_ID || 'me';
+  const pid = graph.profileId, cid = climberId();
   const ids = [...beta.entry, ...beta.steps.slice(1)].map(step =>
     stateUid(pid, LIMBS.map(l => step.after.holds[l])));
   if (beta.engine !== 'neo4j' || !graph.startUids.includes(ids[0]) || !graph.topUids.includes(ids.at(-1)!)
     || ids.slice(1).some((to, i) => !graph.edges[ids[i]]?.some(e => e.to === to))) {
     throw new RequestError(500, 'invalid_recommendation');
   }
+  // Allow the remote commit acknowledgement to arrive before reporting a
+  // failed save. The agent's overall deadline still bounds this transaction.
+  const timeout = process.env.VERCEL === '1' ? 3000 : 650;
   await transaction(budget, async q => {
     const [row] = await q(`MATCH (p:Profile:Obuzabe {id:$pid,version:$version})
       MERGE (c:Climber {id:$cid})
@@ -29,7 +33,7 @@ export async function saveRecommendation(budget: Budget, { graph, version }: Pro
       cid, pid, mode, version, betaId: beta.betaId, ids, prep: beta.entry.length - 1, cost: beta.totalCost,
     });
     if (row?.get('saved') !== ids.length) throw new RequestError(503, 'recommendation_not_saved');
-  }, 650);
+  }, timeout);
 }
 
 /** The version is written in the same transaction as the graph. Only replace this app's profile. */

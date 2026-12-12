@@ -26,6 +26,7 @@ export function AgentTrace({ run, beta }: { run: AgentRun; beta: Beta | null }) 
   const running = run.status === 'running';
   const sources = { nebius: 'Nebius', neo4j: 'Neo4j', server: t('server'), local: t('local') };
   const routeEngine = beta?.engine === 'neo4j' ? 'Neo4j' : 'TS';
+  const strategy = beta?.policy === 'llm' ? 'Nebius' : t('local');
 
   useEffect(() => {
     if (run.status === 'done') {
@@ -50,13 +51,13 @@ export function AgentTrace({ run, beta }: { run: AgentRun; beta: Beta | null }) 
           </small>
         </span>
         {beta && !beta.motion && <span className={styles.agentTags}>
-          <span className={`${styles.tag} ${beta.policy === 'local' ? styles.tagAmber : ''}`}>{beta.policy === 'llm' ? 'Nebius' : t('localPolicy')}</span>
-          <span className={styles.tag}>{routeEngine}</span>
+          <span className={`${styles.tag} ${beta.policy === 'local' ? styles.tagAmber : ''}`}>{t('strategy')} <b>{strategy}</b></span>
+          <span className={styles.tag}>{t('route')} <b>{routeEngine}</b></span>
         </span>}
         <ChevronDown size={16} className={`${styles.chev} ${open ? styles.chevOpen : ''}`} />
         {beta?.motion && (
           <span className={styles.agentSources}>
-            <span>{t('coach')} <b>{beta.policy === 'llm' ? 'Nebius' : t('local')}</b></span>
+            <span>{t('strategy')} <b>{strategy}</b></span>
             <span>{t('route')} <b>{routeEngine}</b></span>
             <span>{t('motion')} <b>Python</b></span>
           </span>

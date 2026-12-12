@@ -10,7 +10,7 @@ import { Budget } from '@/lib/server/limits';
 import { emptyMemory } from '@/lib/server/memoryModel';
 import { ROUTES } from '@/lib/wall';
 
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 
 it('installs the eligible costs once, then only updates penalties between APOC searches', async () => {
   const route = ROUTES.coral, graph = generateGraph(route, 162);
@@ -72,7 +72,11 @@ it('installs the eligible costs once, then only updates penalties between APOC s
     return [new NeoRecord(['saved'], [ids.length])];
   });
   vi.mocked(db.transaction).mockImplementation(async (_, run) => run(write));
+  vi.stubEnv('VERCEL', '1');
+  vi.stubEnv('DEMO_CLIMBER_ID', '');
   await saveRecommendation(new Budget(), profile, chosen, 'practice');
+  expect(vi.mocked(db.transaction).mock.calls.at(-1)?.[2]).toBe(3000);
+  expect(write.mock.calls[0][1]?.cid).toBe('hosted-demo');
   await expect(saveRecommendation(new Budget(), profile, local[0])).rejects.toThrow('invalid_recommendation');
   expect(write).toHaveBeenCalledTimes(1);
   write.mockResolvedValueOnce([]);

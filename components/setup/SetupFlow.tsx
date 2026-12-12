@@ -17,7 +17,7 @@ import { FooterNote, TopBar, ui } from '@/components/ui/Chrome';
 import { GlyphDefs } from '@/components/ui/Glyphs';
 import { GoalIcon, MobilityIcon } from './SetupIcons';
 import { MarkerReview } from './MarkerReview';
-import { preparePreview, samplePreview, type PhotoPreview } from './photoPreview';
+import { compactPhoto, preparePreview, samplePreview, type PhotoPreview } from './photoPreview';
 import { CandidateLines, CandidateList, useRouteCandidates } from './RouteCandidates';
 import styles from './SetupFlow.module.css';
 
@@ -34,7 +34,7 @@ const DETECTED = (detected as { holds: { id: string; center: Vec; outline: numbe
   }).join('') + 'Z',
 }));
 
-export function SetupFlow() {
+export function SetupFlow({ compactUploads = false }: { compactUploads?: boolean }) {
   const t = useTranslations();
   const locale = useLocale() as 'ja' | 'en';
   const router = useRouter();
@@ -93,6 +93,7 @@ export function SetupFlow() {
     setPreview(null);
     setVision(null);
     try {
+      if (compactUploads && file !== 'sample') file = await compactPhoto(file);
       const res = await analyzePhoto(file);
       if (res.status === 'cached') {
         const sample = await samplePreview(res);

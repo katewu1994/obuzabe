@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { POST as preview } from '@/app/api/vision/route';
 import { POST as scan } from '@/app/api/vision/markers/route';
-import { preparePreview, samplePreview } from '@/components/setup/photoPreview';
+import { compactPhoto, preparePreview, samplePreview } from '@/components/setup/photoPreview';
 import { ROUTE_IDS, WALL } from '@/lib/wall';
 import { isolatedDemo, post, url } from './local';
 
@@ -20,6 +20,38 @@ beforeEach(() => {
   vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 986, height: 612, close: vi.fn() })));
 });
 afterEach(() => { vi.unstubAllGlobals(); });
+
+it('preserves small uploads and resizes large files before sending them to the server', async () => {
+  expect(await compactPhoto(jpeg)).toBe(jpeg);
+  expect(createImageBitmap).not.toHaveBeenCalled();
+  const frame = { width: 3200, height: 2400, close: vi.fn() };
+  vi.stubGlobal('createImageBitmap', vi.fn(async () => frame));
+  const canvas = { width: 0, height: 0, getContext: () => ({ fillRect: vi.fn(), drawImage: vi.fn() }),
+    toBlob: (callback: BlobCallback) => callback(jpeg) };
+  vi.stubGlobal('document', { createElement: () => canvas });
+  expect(await compactPhoto(new Blob([new Uint8Array(5 * 1024 * 1024)]))).toBe(jpeg);
+  expect(canvas).toMatchObject({ width: 1600, height: 1200 });
+  expect(frame.close).toHaveBeenCalledOnce();
+  await expect(compactPhoto(new Blob([new Uint8Array(8 * 1024 * 1024 + 1)]))).rejects.toThrow('too_large');
+});
+
+it('sends the service token only to the internal Python binding', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const token = crypto.randomUUID();
+  vi.stubEnv('MOTION_SERVICE_TOKEN', token);
+  vi.stubEnv('VISION_SERVICE_URL', 'https://example.org/analyze');
+  await preview(upload());
+  expect(vi.mocked(fetch).mock.calls[0][1]?.headers).toBeUndefined();
+  vi.stubEnv('PYTHON_API_URL', 'https://private.example.org/');
+  await preview(upload());
+  const [target, init] = vi.mocked(fetch).mock.calls[1];
+  expect(String(target)).toBe('https://private.example.org/analyze');
+  expect(init?.headers).toEqual({ Authorization: 'Bearer ' + token });
+  expect(init?.redirect).toBe('error');
+  vi.stubEnv('MOTION_SERVICE_TOKEN', '');
+  await preview(upload());
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
 
 it('shows all checked sample routes without sampling colours or suggesting extra lines in the demo', async () => {
   const sample = await (await preview(post({ sample: true }))).json();

@@ -46,14 +46,18 @@ export async function vision(req: Request, budget: Budget): Promise<VisionResult
     const wall = WallTruthSchema.parse(WALL);
     return { ...mode, status: 'cached', sha256, ...wall.stats, wall };
   }
-  const url = process.env.VISION_SERVICE_URL;
-  if (url) {
+  const binding = process.env.PYTHON_API_URL?.trim();
+  if (binding || process.env.VISION_SERVICE_URL) {
     try {
+      const url = binding ? new URL('/analyze', binding) : process.env.VISION_SERVICE_URL!;
+      const token = binding ? process.env.MOTION_SERVICE_TOKEN?.trim() : undefined;
+      if (binding && !token) throw new Error('vision_config');
       const body = new FormData();
       body.set('file', new Blob([bytes]), 'wall');
       budget.take('vision');
       const response = await fetch(url, {
         method: 'POST', body, redirect: 'error', cache: 'no-store',
+        headers: token ? { Authorization: 'Bearer ' + token } : undefined,
         signal: AbortSignal.any([budget.signal, AbortSignal.timeout(10000)]),
       });
       if (response.status === 429) backoff('vision', response.headers.get('retry-after'));

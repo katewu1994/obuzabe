@@ -1,0 +1,7 @@
+# Runtime for the combined private FastAPI service.
+fastapi==0.135.2
+numpy==1.26.2
+opencv-python-headless==4.8.1.78
+Pillow>=10,<13
+pydantic==2.12.5
+uvicorn==0.42.0

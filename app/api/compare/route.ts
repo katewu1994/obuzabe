@@ -15,7 +15,7 @@ export const POST = endpoint(async (req, budget) => {
   const { routeId, h1, h2, ape } = await json(req, compareSchema);
   acquire('plan');
   const route = routeFor(routeId);
-  const plan = planner((await getSettings()).engine, budget, () => {});
+  const plan = planner((await getSettings(budget)).engine, budget, () => {});
   // Isolate the height difference. Both climbers use the same neutral baseline.
   const best = async (height: number) => {
     const p = await profile(routeId, height, ape);

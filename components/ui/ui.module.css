@@ -1,7 +1,12 @@
-.brand { display: inline-flex; align-items: center; gap: 10px; }
-.brandText { display: flex; flex-direction: column; line-height: 1; gap: 4px; }
-.brandText > :first-child { font-size: 19px; letter-spacing: 0.02em; }
-.brandSub { font-size: 9.5px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--text-3); }
+.brand {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: 44px;
+  border-radius: 6px;
+  color-scheme: dark;
+}
+.brand img { width: auto; height: 40px; }
 
 .lang {
   display: inline-flex;
@@ -25,6 +30,7 @@
 .lang .langOn { background: var(--text); color: var(--bg); }
 
 .topbar {
+  min-width: 0;
   height: 60px;
   display: flex;
   align-items: center;
@@ -129,14 +135,21 @@ a.pill:hover, button.pill:hover { color: var(--text); border-color: rgba(255, 25
 
 @media (max-width: 760px) {
   .topbar { gap: 8px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }
-  .brand, .lang, .footerBtn { flex-shrink: 0; white-space: nowrap; }
-  .brandSub { display: none; }
+  .lang, .footerBtn { flex-shrink: 0; white-space: nowrap; }
+  .brand img { height: 36px; }
   .footer { font-size: 10.5px; padding: 0 12px; }
 }
 
 @media (max-width: 540px) {
   .topbar:has(nav) { gap: 6px; padding-inline: 8px; }
-  .topbar:has(nav) .brandText { display: none; }
+  /* The leftmost square of the brand SVG contains the standalone mark. */
+  .topbar:has(nav) .brand img { width: 36px; object-fit: cover; object-position: left; }
   .topbar:has(nav) .pill { padding-inline: 8px; }
   .lang button { padding-inline: 7px; }
+}
+
+@media (max-width: 360px) {
+  .topbar:has(nav) { gap: 4px; padding-inline: 6px; }
+  .topbar:has(nav) .pill { padding-inline: 6px; }
+  .lang button { padding-inline: 5px; }
 }

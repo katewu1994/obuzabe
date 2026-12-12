@@ -9,7 +9,7 @@ export function isolatedDemo() {
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), 'obuzabe-test-'));
     for (const key of ['NEO4J_URI', 'NEBIUS_API_KEY', 'VISION_SERVICE_URL', 'MOTION_SERVICE_URL', 'MOTION_SERVICE_TOKEN',
-      'NEBIUS_MODEL', 'NEBIUS_VISION_MODEL']) vi.stubEnv(key, '');
+      'NEBIUS_MODEL', 'NEBIUS_VISION_MODEL', 'VERCEL', 'PYTHON_API_URL']) vi.stubEnv(key, '');
     vi.stubEnv('OBUZABE_DATA_DIR', dir);
     vi.stubEnv('DEMO_CLIMBER_ID', 'test');
     vi.stubEnv('PLANNER_ENGINE', 'ts');

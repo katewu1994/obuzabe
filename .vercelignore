@@ -1,0 +1,15 @@
+.env*
+.claude/
+.agents/
+.codex/
+.venv/
+.pnpm-store/
+.pytest_cache/
+**/__pycache__/
+**/*.pyc
+**/.DS_Store
+*.tsbuildinfo
+*eo4j-*.txt
+docs/
+data/local-memory*
+data/cache/
