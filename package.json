@@ -1,0 +1,53 @@
+{
+  "name": "obuzabe",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "demo": "DEMO_REQUIRE_LLM=true next dev --hostname 127.0.0.1",
+    "demo:motion": "DEMO_REQUIRE_LLM=true node scripts/motion.mjs dev",
+    "start:demo": "DEMO_REQUIRE_LLM=true next start --hostname 127.0.0.1",
+    "demo:check": "node --import tsx scripts/online-demo.ts",
+    "demo:check:full": "node scripts/motion.mjs rehearse",
+    "rehearse": "node --import tsx scripts/rehearse.ts",
+    "pick-model": "node --import tsx scripts/pick-model.ts",
+    "dev:motion": "node scripts/motion.mjs dev",
+    "motion": "node scripts/motion.mjs serve",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "lint:i18n": "node scripts/check-messages.mjs",
+    "test": "vitest run",
+    "test:motion": "node scripts/motion.mjs test",
+    "acceptance": "node --import tsx scripts/acceptance.ts",
+    "eval:vision": "python3 vision/evaluate.py",
+    "gen": "node --import tsx scripts/planner.ts gen",
+    "plan": "node --import tsx scripts/planner.ts plan",
+    "precompute": "node --import tsx scripts/planner.ts precompute",
+    "validate-route": "node --import tsx scripts/planner.ts validate-route",
+    "smoke": "node --import tsx scripts/services.ts smoke",
+    "neo4j:check": "node --import tsx scripts/services.ts neo4j-check",
+    "neo4j:similarity": "node --import tsx scripts/services.ts init-similarity",
+    "seed": "node --import tsx scripts/services.ts seed",
+    "parity": "node --import tsx scripts/services.ts parity"
+  },
+  "dependencies": {
+    "lucide-react": "^1.90.0",
+    "neo4j-driver": "5",
+    "next": "16.5.1",
+    "next-intl": "4.17.2",
+    "openai": "^7.73.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "4"
+  }
+}
