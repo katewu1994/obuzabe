@@ -92,6 +92,7 @@
 }
 a.pill:hover, button.pill:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.28); }
 .pillStrong { color: var(--text); }
+.history { flex: none; font-weight: 700; color: var(--text); }
 .dot { width: 10px; height: 10px; border-radius: 4px 5px 3px 4px; transform: rotate(-12deg); flex: none; }
 
 .badge {
@@ -141,6 +142,8 @@ a.pill:hover, button.pill:hover { color: var(--text); border-color: rgba(255, 25
 }
 
 @media (max-width: 540px) {
+  .topbar:has(nav) .history span { display: none; }
+  .history { padding-inline: 8px; }
   .topbar:has(nav) { gap: 6px; padding-inline: 8px; }
   /* The leftmost square of the brand SVG contains the standalone mark. */
   .topbar:has(nav) .brand img { width: 36px; object-fit: cover; object-position: left; }
@@ -149,6 +152,8 @@ a.pill:hover, button.pill:hover { color: var(--text); border-color: rgba(255, 25
 }
 
 @media (max-width: 360px) {
+  .topbar:has(.history) { gap: 4px; padding-inline: 6px; }
+  .topbar:has(.history):not(:has(nav)) .brand img { height: 29px; }
   .topbar:has(nav) { gap: 4px; padding-inline: 6px; }
   .topbar:has(nav) .pill { padding-inline: 6px; }
   .lang button { padding-inline: 5px; }

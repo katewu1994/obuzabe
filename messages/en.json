@@ -1,6 +1,8 @@
 {
   "app": {
     "name": "Obuzabe",
+    "history": "History",
+    "home": "Home",
     "tagline": "Bouldering routes for your reach",
     "description": "An AI agent that reads a bouldering route from a wall photo for your height, remembers where you got stuck, and plans around it."
   },
@@ -136,7 +138,11 @@
     "gripSub": "Slips or hurts",
     "fear": "Too scary",
     "fearSub": "Can’t commit",
-    "saved": "Saved · {times}× on this move"
+    "saved": "{hold} saved · {times}× on this move",
+    "undo": "Undo",
+    "undone": "Stuck record removed",
+    "confirmUndo": "Remove “{reason}” for move {step} ({hold})?",
+    "history": "View or remove past records"
   },
   "sig": {
     "template": "{limb}, {far}{dir} → {type}",
@@ -374,6 +380,7 @@
     "colMove": "What",
     "colReason": "Why",
     "colTime": "When",
+    "colAction": "Action",
     "prefs": "Chosen plan",
     "sends": "{n} sends",
     "mobility": "Mobility",

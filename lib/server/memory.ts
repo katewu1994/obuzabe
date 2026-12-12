@@ -62,16 +62,22 @@ export async function getSettings(budget: Budget) {
   return settings((await load(localPath(cid), cid)).settings);
 }
 
-async function syncMemory(q: Query, cid: string, changes: Change[]) {
+async function syncMemory(q: Query, cid: string, changes: Change[], pending: Change[] = []) {
   const state = await readMemory(q, cid);
-  const counts = [state.attempts.length, state.sends.length] as const;
+  const previousIds = new Set(state.attempts.map(a => a.id));
+  const oldSends = state.sends.length;
   let dirty = false;
-  for (const c of changes) {
+  const batch = [...pending, ...changes];
+  for (const [index, c] of batch.entries()) {
     if (c.action === 'mobility' && c.input === state.personal.mobility) continue;
+    // A prior sync may have committed the undo but lost its acknowledgement.
+    // Only a previously validated preference may be stale on replay.
+    if (c.action === 'preference' && index < pending.length &&
+        !state.attempts.some(a => a.signature === c.input.signature)) continue;
     apply(state, c);
     dirty = true;
   }
-  if (dirty) await writeMemory(q, cid, state, changes.some(c => c.action === 'reset'), ...counts);
+  if (dirty) await writeMemory(q, cid, state, batch.some(c => c.action === 'reset'), previousIds, oldSends);
   return state;
 }
 
@@ -94,8 +100,8 @@ export function updateMemory(budget: Budget, changes: Change[] = [], patch?: Par
     let remote = false;
     if (configured()) {
       try {
-        const sync = changes.some(c => c.action === 'reset') ? changes : [...data.pending, ...changes];
-        data.state = await transaction(budget, q => syncMemory(q, cid, sync), 7000);
+        const pending = changes.some(c => c.action === 'reset') ? [] : data.pending;
+        data.state = await transaction(budget, q => syncMemory(q, cid, changes, pending), 7000);
         data.pending = [];
         remote = true;
       } catch (err) {
@@ -106,6 +112,7 @@ export function updateMemory(budget: Budget, changes: Change[] = [], patch?: Par
     }
     if (!remote) {
       for (const c of edits) {
+        if (c.action === 'undoStuck' && !data.state.attempts.some(a => a.id === c.id)) continue;
         apply(data.state, c);
         if (c.action === 'reset') data.pending = [];
         if (c.action === 'mobility') data.pending = data.pending.filter(x => x.action !== 'mobility');

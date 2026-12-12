@@ -19,7 +19,7 @@
 
 /* memory */
 .memoryCard { background: radial-gradient(120% 120% at 0% 0%, rgba(200, 239, 107, 0.07), transparent 55%), var(--panel); }
-.memoryBody { display: grid; grid-template-columns: auto 1fr auto; gap: 22px; align-items: center; }
+.memoryBody { display: grid; grid-template-columns: auto 1fr minmax(270px, 48%); gap: 22px; align-items: center; }
 .bigStat { display: flex; flex-direction: column; align-items: flex-start; }
 .bigStat span { font-size: 64px; line-height: 1; color: var(--lime); }
 .bigStat small { color: var(--text-3); font-size: 12px; margin-top: 4px; }
@@ -69,7 +69,8 @@
 .table th { text-align: left; font-size: 11px; font-weight: 700; color: var(--text-3); letter-spacing: 0.06em; padding: 0 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .table td { padding: 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .table tr:last-child td { border-bottom: 0; }
-.table td:first-child { display: flex; align-items: center; gap: 7px; }
+.table td:first-child span { margin-right: 4px; }
+.table td:last-child button { height: 36px; padding: 0 10px; font-size: 13px; }
 
 .toast { position: fixed; left: 50%; bottom: 56px; transform: translateX(-50%); z-index: 70; padding: 12px 18px; border-radius: 14px; background: var(--text); color: var(--bg); font-weight: 700; font-size: 14px; box-shadow: var(--shadow); animation: rise 0.35s var(--ease) both; white-space: nowrap; }
 
@@ -78,6 +79,16 @@
   .span2 { grid-column: 1 / -1; }
   .memoryBody { grid-template-columns: auto 1fr; }
   .memoryActions { grid-column: 1 / -1; }
+  .table, .table tbody { display: block; }
+  .table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+  .table td { border: 0; padding: 0; white-space: normal; }
+  .table td:first-child { font-weight: 700; }
+  .table td:nth-child(2) { grid-column: 2; grid-row: 1; justify-self: end; }
+  .table td:nth-child(3) { grid-column: 1; grid-row: 2; }
+  .table td:nth-child(4), .table td:nth-child(6) { grid-column: 1 / -1; color: var(--text-2); }
+  .table td:nth-child(5) { grid-column: 1; grid-row: 3; }
+  .table td:last-child { grid-column: 2; grid-row: 2 / 4; }
 }
 @media (max-width: 640px) {
   .grid { grid-template-columns: 1fr; }

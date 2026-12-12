@@ -30,7 +30,9 @@ export const sentSchema = z.strictObject({
 export const settingsSchema = z.strictObject({
   engine: z.enum(['neo4j', 'ts']), agentMode: z.enum(['llm', 'local']),
 });
+export const undoStuckSchema = z.strictObject({ action: z.literal('undoStuck'), id: z.string().min(1).max(128) });
 export const adminSchema = z.discriminatedUnion('action', [
+  undoStuckSchema,
   z.strictObject({ action: z.literal('health') }),
   z.strictObject({ action: z.literal('snapshot') }),
   z.strictObject({ action: z.literal('reset') }),

@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { Check, Dumbbell, GitCompareArrows, Hand, PartyPopper, Route as RouteIcon, SlidersHorizontal } from 'lucide-react';
+import { Check, Dumbbell, GitCompareArrows, Hand, PartyPopper, Route as RouteIcon, SlidersHorizontal, Undo2 } from 'lucide-react';
 import { Link, useRouter } from '@/i18n/navigation';
-import { postPreference, postSent, postStuck, type AgentRequest } from '@/lib/api';
+import { admin, postPreference, postSent, postStuck, type AgentRequest } from '@/lib/api';
 import { bodyDims } from '@/lib/body/anthropometry';
 import { moveShort, sigLabel } from '@/lib/labels';
 import { GOALS, type Goal, type Mobility, type StuckReason } from '@/lib/types';
@@ -76,6 +76,7 @@ function Reading({ req }: { req: AgentRequest }) {
   const [choosing, startChoice] = useTransition();
   const [memoryFailed, setMemoryFailed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState<{ id: string; times: number; hold: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const run = useAgentRun(req, attempt);
   const pending = !dismissed && run.status === 'done' ? run.memory : undefined;
@@ -109,7 +110,8 @@ function Reading({ req }: { req: AgentRequest }) {
   useEffect(() => {
     if (promptOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input,textarea,[role=dialog]')) return;
+      const target = e.target as HTMLElement;
+      if (target.closest('input,textarea,[role=dialog]') || (e.key === ' ' && target.closest('button'))) return;
       if (e.key === 'ArrowRight') pb.next();
       else if (e.key === 'ArrowLeft') pb.prev();
       else if (e.key === ' ') {
@@ -139,13 +141,24 @@ function Reading({ req }: { req: AgentRequest }) {
       setStuckOpen(false);
       pb.pause();
       try {
-        const times = await postStuck({ routeId, heightCm, step: st.index, signature: st.signature, holdId: stHold.id, reason });
-        setToast({ text: t('stuck.saved', { times }), kind: 'ok' });
+        const { id, times } = await postStuck({ routeId, heightCm, step: st.index, signature: st.signature, holdId: stHold.id, reason });
+        setSaved({ id, times, hold: stHold.id });
       } catch { setToast({ text: t('common.requestError'), kind: 'ok' }); }
       finally { setSaving(false); }
     },
     [st, stHold, routeId, heightCm, pb, t, saving],
   );
+
+  const undoStuck = async () => {
+    if (!saved || saving) return;
+    setSaving(true);
+    try {
+      await admin.undoStuck(saved.id);
+      setSaved(null);
+      setToast({ text: t('stuck.undone'), kind: 'ok' });
+    } catch { setToast({ text: t('common.requestError'), kind: 'ok' }); }
+    finally { setSaving(false); }
+  };
 
   const onSent = async () => {
     if (!beta || saving) return;
@@ -165,7 +178,7 @@ function Reading({ req }: { req: AgentRequest }) {
   return (
     <div className={styles.shell}>
       <GlyphDefs />
-      <TopBar>
+      <TopBar showHistory>
         <nav className={styles.routeSwitch} aria-label={t('reader.routes')}>
           {ROUTE_IDS.map((id) => (
             <Link key={id} href={`/route/${id}?${query()}`} className={`${styles.rsItem} ${id === routeId ? styles.rsOn : ''}`} style={{ ['--rc' as string]: ROUTES[id].color }}>
@@ -283,6 +296,14 @@ function Reading({ req }: { req: AgentRequest }) {
             )}
           </section>
           <div className={styles.actions}>
+            {saved && (
+              <div className={styles.savedAttempt}>
+                <span role="status">{t('stuck.saved', { hold: saved.hold, times: saved.times })}</span>
+                <button type="button" disabled={saving} onClick={undoStuck}>
+                  <Undo2 size={15} /> {t('stuck.undo')}
+                </button>
+              </div>
+            )}
             <button type="button" className={`${ui.btn} ${ui.btnDanger}`} disabled={saving || pb.step <= 0 || !st?.movingLimb} onClick={() => { pb.pause(); setStuckOpen(true); }}>
               <Hand size={17} /> {t('stuck.button')}
             </button>

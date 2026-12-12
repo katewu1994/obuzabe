@@ -62,12 +62,13 @@ export function planCompare(routeId: RouteId, h1: number, h2: number, ape = 1, s
   return json<CompareResult>('compare', { routeId, h1, h2, ape }, signal);
 }
 
-export const postStuck = async (input: z.infer<typeof stuckSchema>) => (await json<{ times: number }>('stuck', input)).times;
+export const postStuck = (input: z.infer<typeof stuckSchema>) => json<{ id: string; times: number }>('stuck', input);
 export const postPreference = (signature: string, mode: 'avoid' | 'practice') => json('preference', { signature, mode });
 export const postSent = (routeId: string, heightCm: number, shapes: Shape[]) =>
   json('sent', { routeId, heightCm, shapes: [...new Set(shapes)] });
 
 export const admin = {
+  undoStuck: (id: string) => json<MemorySnapshot>('admin', { action: 'undoStuck', id }),
   snapshot: (signal?: AbortSignal) => json<MemorySnapshot>('admin', { action: 'snapshot' }, signal),
   reset: () => json<MemorySnapshot>('admin', { action: 'reset' }),
   preset: () => json<MemorySnapshot>('admin', { action: 'preset' }),

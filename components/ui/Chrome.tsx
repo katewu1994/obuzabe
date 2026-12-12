@@ -1,18 +1,25 @@
 'use client';
 
 import { Suspense, useState, type ReactNode } from 'react';
+import { History } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Link } from '@/i18n/navigation';
 import { Brand } from './Brand';
 import { LangSwitch } from './LangSwitch';
 import styles from './ui.module.css';
 
-export function TopBar({ children }: { children?: ReactNode }) {
+export function TopBar({ children, showHistory = false }: { children?: ReactNode; showHistory?: boolean }) {
   const t = useTranslations('app');
   return (
     <header className={styles.topbar}>
       <Brand name={t('name')} />
       {children}
       <div className={styles.spacer} />
+      {showHistory && (
+        <Link href="/history" className={`${styles.pill} ${styles.history}`} aria-label={t('history')} title={t('history')}>
+          <History size={16} aria-hidden /> <span>{t('history')}</span>
+        </Link>
+      )}
       <Suspense>
         <LangSwitch />
       </Suspense>

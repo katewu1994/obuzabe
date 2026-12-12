@@ -1,6 +1,8 @@
 {
   "app": {
     "name": "オブザベ",
+    "history": "履歴",
+    "home": "ホーム",
     "tagline": "あなたの身長で読むボルダリング",
     "description": "壁の写真から、あなたの身長に合わせて手足の順番を読み、止まった動きを覚えて次に活かす AI エージェント。"
   },
@@ -136,7 +138,11 @@
     "gripSub": "滑る・痛い",
     "fear": "怖い",
     "fearSub": "動き出せない",
-    "saved": "記録しました · この動きで {times} 回目"
+    "saved": "{hold} を記録 · この動きで {times} 回目",
+    "undo": "取り消す",
+    "undone": "止まった記録を取り消しました",
+    "confirmUndo": "{step} 手目（{hold}）の「{reason}」の記録を取り消しますか？",
+    "history": "過去の記録を確認・取り消す"
   },
   "sig": {
     "template": "{limb}を{dir}へ{far}、{type}へ",
@@ -374,6 +380,7 @@
     "colMove": "動き",
     "colReason": "理由",
     "colTime": "時刻",
+    "colAction": "操作",
     "prefs": "選んだ方針",
     "sends": "完登 {n} 回",
     "mobility": "柔軟性",

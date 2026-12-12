@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { X } from 'lucide-react';
+import { Link } from '@/i18n/navigation';
 import { sigLabel } from '@/lib/labels';
 import type { StuckReason } from '@/lib/types';
 import styles from './Reader.module.css';
@@ -40,6 +41,7 @@ export function StuckDialog({ step, signature, onPick, onClose }: { step: number
             </button>
           ))}
         </div>
+        <Link className={styles.historyLink} href="/history">{t('stuck.history')}</Link>
       </div>
     </div>
   );

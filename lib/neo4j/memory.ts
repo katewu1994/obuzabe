@@ -46,10 +46,23 @@ export async function readMemory(q: Query, cid: string) {
 }
 
 export async function writeMemory(q: Query, cid: string, state: Memory, reset: boolean,
-  oldAttempts: number, oldSends: number) {
+  previousIds: ReadonlySet<string>, oldSends: number) {
   if (reset) {
     await q('MATCH (:Climber {id:$cid})-[:HAS_ATTEMPT|HAS_SEND]->(a) DETACH DELETE a', { cid });
     await q('MATCH (:Climber {id:$cid})-[r:PREFERS|GRIP_SKILL|REACH_SKILL|RECOMMENDED]->() DELETE r', { cid });
+  } else {
+    // Offline changes can remove an earlier attempt and append a new one in the same batch.
+    const currentIds = new Set(state.attempts.map(a => a.id));
+    const removed = [...previousIds].filter(id => !currentIds.has(id));
+    if (removed.length) {
+      await q(`MATCH (:Climber {id:$cid})-[:HAS_ATTEMPT]->(a:Attempt)
+        WHERE a.id IN $removed DETACH DELETE a`, { cid, removed });
+      await q(`MATCH (:Climber {id:$cid})-[r:PREFERS|GRIP_SKILL|REACH_SKILL]->(n)
+        WHERE (type(r) = 'PREFERS' AND NOT n.key IN keys($prefs))
+           OR (type(r) = 'GRIP_SKILL' AND NOT n.name IN keys($gripMult))
+           OR (type(r) = 'REACH_SKILL' AND NOT n.key IN keys($reachMult))
+        DELETE r`, { cid, prefs: state.prefs, gripMult: state.personal.gripMult, reachMult: state.personal.reachMult });
+    }
   }
   await q(`
     MERGE (c:Climber {id:$cid}) SET c.fear=$fear, c.mobility=$mobility
@@ -73,6 +86,7 @@ export async function writeMemory(q: Query, cid: string, state: Memory, reset: b
       MERGE (k:ReachKey {key:key})
       MERGE (c)-[r:REACH_SKILL]->(k) SET r.mult=$reachMult[key])`, {
     cid, prefs: state.prefs, ...state.personal,
-    attempts: state.attempts.slice(reset ? 0 : oldAttempts), sends: state.sends.slice(reset ? 0 : oldSends),
+    attempts: reset ? state.attempts : state.attempts.filter(a => !previousIds.has(a.id)),
+    sends: state.sends.slice(reset ? 0 : oldSends),
   });
 }
