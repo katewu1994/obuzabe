@@ -18,4 +18,9 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
-/docs/*开发设计书.md
+# Keep older local notes with non-ASCII filenames in the docs root private.
+/docs/*[! -~]*.md
+/docs/development-design.md
+/docs/demo-acceptance.md
+/docs/development.md
+/CHANGELOG.zh-CN.md

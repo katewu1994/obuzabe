@@ -1,79 +1,83 @@
-# 变更记录
+# Changelog
 
-## 未发布
+## Unreleased
 
-- 原站仍需登录。新增[公开体验版](https://obuzabe-public.vercel.app/ja)，访客可以在浏览器内规划六条示例线路、回放和比较身高。公开构建不包含后台、个人历史、上传服务或任何 API，不保存卡点和完攀记录，也不会调用付费模型。
+- **In local development.** The local vision service now defaults to three detection passes (`balanced`) when CRUX is installed. This saves the FreeClimbs download and inference pass. Use `full` to retain the four-pass configuration for higher recall.
 
-- 首页和读线页顶栏新增「履歴 / History」入口。卡点弹窗原来跳到演示控制台，现在也打开独立的历史记录页，可查看和逐条撤销卡点。手机读线页用时钟图标保留入口。
+- **In local development.** Added `pnpm dev:vision` for local hold detection, outline extraction and classification into six grip types. Low-confidence predictions keep the `unknown` label. The local vision documentation includes setup instructions, real-photo benchmarks and an ablation study.
 
-- 读线页记录卡点后，原来只有短暂的保存提示，现在可以直接撤销最近一条。卡点弹窗可进入历史列表，按岩点、原因和时间逐条确认取消。手机上分行显示记录。取消后按剩余卡点和完攀记录重算个人参数，保留其他记录，最后一条同类卡点取消时一并清除该动作偏好。
+- Added a [public demo](https://obuzabe-public.vercel.app/ja) where visitors can plan, replay and compare climbs on six sample routes in the browser. The main site still requires sign-in. The public build omits admin tools, personal history, uploads and APIs. It saves no attempts or sends and makes no paid model calls.
 
-- 原先需要手动执行的检查现由 GitHub Actions 在面向 `main` 的 PR、合并队列和 `main` 推送时自动运行，也支持手动触发。新增的 `Obuzabe CI` 检查覆盖类型、线路、日英文案、FastAPI、规划与回放、视觉、运动联调和 Next.js 生产构建。部署仍由 Vercel 负责。
+- Added **History** to the home page and route reader. The stuck-move dialog now opens a dedicated history page where climbers can review and undo individual records. The mobile reader uses a clock icon for the same action.
 
-- 站姿预览、读线回放、身高对比和相似动作图里的攀爬者由等宽线条和方块衣裤改为有收放的四肢轮廓、随动作转动的短袖和裤腿，细化发型、粉袋、手部和攀岩鞋。保留原有姿势、支点和动作提示。
+- Climbers can undo their latest stuck-move report directly from the save confirmation. History lists the hold, reason and time for each record, with separate lines on small screens. Undo recalculates personal settings from the remaining attempts and sends. Removing the last matching report clears the preference for that move.
 
-- 读线页的规划流程标签从并列显示「本地策略」和引擎名改为分别标明策略判断与路径搜索的来源。启用 Python 时也标明动作优化来源。日英界面同步更新，规划和回退逻辑不变。
-- 相似动作弹窗由固定比例的小人改为复用主画面的攀爬者和回放姿势，按推荐走法显示离点前的支撑、移动方向和目标岩点。命中多步时可切换步号查看各自动作，历史记录仍显示当时的岩点类型。
-- 网站和 README 共用可适配深浅背景的矢量标志。手机首页由仅显示日文字标改为保留日英双行，窄屏读线和对比页仅显示攀爬者。修复小屏手机及平板上语言切换被挤出屏幕的问题，增加主屏幕图标，英文标签页和首页链接使用英文品牌名。
-- README 由技术配置和演示步骤为主，改为先展示 Coral 身高对比和单人回放，再介绍本地启动、首次读线及上传限制。服务配置、演示流程、部署、API 与测试说明移至 [开发指南](docs/development.md)。
-- Vercel 在同一项目部署 Next.js 和私有 Python 服务。API 从只接受本机请求改为也接受当前部署域名下的同源请求，线上使用 Vercel 登录保护。本地继续使用原有文件缓存，线上演示记录和设置改为独立身份写入 Neo4j。线上保存推荐的等待上限从 650 毫秒增加到 3 秒，减少数据库已提交但页面仍报错的情况。线上上传超过 4 MiB 且不超过 8 MiB 的照片会先压缩，示例照片保持原始字节。
-- 顶栏由青绿色方块岩点图标和常规文字改为淡紫色攀爬者、青绿色目标岩点及倾斜的「オブザベ / OBUZABE」字标。浏览器标签页同步使用攀爬者图标，窄屏读线和对比页继续仅显示图标。
-- 选线、身高设置、单人回放和身高对比由按线路自动放大、支持手动缩放和平移，改为居中显示整面岩壁，按可用空间等比适配。悬停、选择候选或调整身高时保持墙面不动。站立预览、标尺和边缘动作提示向墙内排布，播放栏左右留白对齐。上传照片核对与后台标注保留缩放和平移。
-- 修复窄屏读线与对比页面顶部品牌和语言切换按钮被挤成竖排的问题，较窄时使用图标作为首页入口。
-- 本地运行说明补充与现有锁文件匹配的 pnpm 8 版本要求。开发设计书仅保留在本地，加入 Git 忽略规则。
+- GitHub Actions now runs **Obuzabe CI** on pull requests to `main`, merge queue entries and pushes to `main`. It also supports manual runs. Checks cover types, routes, English and Japanese translations, FastAPI, planning, playback, vision, motion integration and the Next.js production build. Vercel continues to handle deployment.
 
-- 设置页的示例墙标题由「サンプルの壁 事前解析済み」简化为「サンプルの壁」，英文版同步移除「Pre-analyzed」。展开后的墙面尺寸和检测统计保持不变。
-- 赞助商演示由固定排序后调用一次模型改写文案，改为 Nebius 先设权重、在收到提示时决定是否重算、最后选择合规候选并撰写双语讲解。轨迹区分模型、服务器、Neo4j 和本地计算。`pnpm demo:motion` 还会启动 Python。演示模式下模型失败直接显示原因，普通开发模式保留本地策略。
-- 原先全程沿用状态图里的单个站姿，支撑手臂经常过弯。现在按个人柔韧度和相邻移重路径复核落稳姿势，两种引擎共用屈臂代价。Python 优化保留静止支撑臂的伸展程度，限制关节偏移并复检回退片段。回放取消额外转髋、侧倾和二维弯曲兜底，逐帧使用三维关节解。
-- 原来分屏只在第一个分歧暂停。现在也会同步停在中段相同支点处，对照 162 cm 的过渡手点和 180 cm 的直达动作。卡点彩排可以定位上次记录对应的候选和步号。
-- 跨线匹配由本地字符串比较扩展为 Neo4j 一跳相似关系查询。保存最终推荐的动作顺序，增加三条只读演示查询和已有演示库的增量初始化命令。引擎一致性检查改为回滚测试事务。
-- 视觉评估由只读旧结果改为使用可重跑的 Python 补检流水线，保留原始检测和真值。补回 C04，演示模式禁用浏览器色块推断及 Nebius 胶带扫描。新标定恢复 2–30 px/cm，原样例保留独立兼容条件。受力箭头区分显式标注和默认方向。
-- `pnpm acceptance` 增加 A–F 彩排、投影检查、视觉和运动求解 Python 测试以及本机 HTTP 联调。另提供真实模型预检和选型脚本。`pnpm demo:check:full` 在同一进程预检 Neo4j 后通过临时身份联调 Nebius、图搜索和 Python，回滚图事务并分别报告耗时。同步设计书、编码约束及 AGPL-3.0 许可文件。
+- Updated the climber in stance previews, playback, height comparisons and similar-move diagrams. Limbs now taper, sleeves and shorts follow the body, and the hair, chalk bag, hands and climbing shoes have more detail. Poses, contacts and movement cues stay the same.
 
-- 读线和身高对比原来直接回放图搜索给出的逐步姿势。现在可用 `pnpm dev:motion` 同时启动 Next.js 和同仓库的独立 Python 服务。Neo4j 继续搜路，Python 按整条走法优化三维髋位、关节弯曲和支点承重，过滤不可行的候选，并在同一稳定性等级内重排。第二轮搜路会参考上轮中弯臂承重过大的具体动作。服务不可用时沿用原有姿势，读线页提示回退。
-- 过去只能看到移动哪只手脚。现在日英读线页会标出运动求解来源，并在选中步骤显示离点前四肢的估算承重。准备动作和墙上动作仍分开计数，移重不新增步号，连续换脚时保留向新支撑脚移重的过程。
-- 原先宽站姿主要检查落地后的膝距，Ruby 左脚移向 R08 时仍可能在空中内扣或突然翻膝。现在向外高抬脚会先尝试向外送脚，并根据承重腿的连续轨迹选择移动腿的转膝角度。图搜索的准备结束姿势保持一致，落稳时避免新增高关节负荷。
+- The planning trace now identifies the source of each strategy decision, route search and optional Python motion refinement. Both languages use the new labels. Planning and fallback behavior are unchanged.
+- The similar-move dialog reuses the main climber and playback poses to show support before release, movement direction and the target hold. Climbers can switch between matching steps. History retains the hold type recorded at the time.
+- The site and README share a vector logo that works on light and dark backgrounds. Mobile home pages retain both lines of the bilingual wordmark. Narrow reader and comparison pages show the climber icon alone. Fixed the language switcher on small phones and tablets, added a home screen icon and used the English brand name for the English tab title and home link.
+- Reorganized the README around the Coral height comparison, solo playback, local setup, a first route reading and upload limits. Moved service configuration, demo instructions, deployment, APIs and tests into the developer guide.
+- Vercel now hosts Next.js and the private Python service in one project. The API accepts same-origin requests from the current deployment, which uses Vercel sign-in protection. Local runs keep the file cache. Hosted demo records and settings use a dedicated Neo4j identity. Extended the recommendation save timeout from 650 ms to 3 seconds to reduce false failures after a database commit. Hosted uploads over 4 MiB and up to 8 MiB are compressed first. The sample photo retains its original bytes.
+- Updated the header with a lavender climber, a teal target hold and a slanted bilingual Obuzabe wordmark. The browser tab uses the climber icon, as do narrow reader and comparison headers.
+- Route selection, height setup, solo playback and comparisons now center the entire wall and scale it to the available space. The wall stays still during hover, candidate selection and height changes. Moved the stance preview, scale and edge cues inside the wall and aligned the playback margins. Upload review and admin annotation retain zoom and pan.
+- Fixed narrow reader and comparison headers that stacked the brand and language switcher vertically. The icon links home when space is limited.
+- Specified pnpm 8 for local development to match the lockfile. The design document stays local under a Git ignore rule.
 
-- 姿势规划原来只分别检查左右腿，Ruby 上会出现双脚分得很开、双膝却挤在一起的姿势。现在双脚分别踩在髋部两侧时，规划器会在落脚和移重时检查两膝间距和小腿方向，排除双膝同时向内折叠的方案，保留单侧转膝。回放会相应限制骨盆倾斜，旧姿势图自动失效。162 cm 普通柔韧度的稳定优先走法改为第 8 步左手到 R11，再连续移动右脚和左脚。
-- 历史卡点提示原来在读线前按卡住次数弹出。现在等推荐走法确定后，再逐步匹配上墙动作。只有准备动作或备选走法相似时，直接播放。匹配时显示当前线路与步号，动作有差异时同时列出两次动作。选「避开」或「练习」后重算，跳过则沿用本次读线。
+- Shortened the sample wall title in both languages by removing the pre-analysis label. Expanding the panel still shows dimensions and detection statistics.
+- In sponsor demos, Nebius sets planning weights, decides whether to replan when prompted, selects a validated candidate and writes bilingual coaching notes. The trace distinguishes model, server, Neo4j and local work. `pnpm demo:motion` also starts Python. Model failures are visible in demo mode. Regular development retains the local policy.
+- The planner rechecks settled poses against the climber’s mobility and adjacent weight shifts to avoid excessive bends in supporting arms. Both engines share the cost of bent-arm support. Python preserves static arm extension, bounds joint drift and rechecks fallback segments. Playback solves joints in 3D every frame and drops extra hip rotation, side lean and the 2D fallback.
+- Split-screen playback now pauses at a shared mid-route stance as well as the first divergence. This highlights the intermediate hold at 162 cm and the direct reach at 180 cm. Rehearsals can locate the candidate and step from the previous stuck-move report.
+- Added one-hop Neo4j similarity queries for cross-route matching alongside local string matching. The app saves the final recommended sequence. Added three read-only demo queries and incremental setup for existing demo databases. Engine parity checks roll back their transactions.
+- Made vision evaluation repeatable with a Python pass that finds missed holds while preserving the original detections and ground truth. Recovered C04. Sponsor demos disable browser color-region inference and Nebius tape scans. New calibrations use 2–30 px/cm with a separate compatibility rule for the original sample. Load arrows distinguish annotated directions from defaults.
+- Extended `pnpm acceptance` with rehearsals A–F, projection checks, Python vision and motion tests, and local HTTP integration. Added live model checks and selection scripts. `pnpm demo:check:full` checks Neo4j, runs Nebius, graph search and Python under a temporary identity in the same process, rolls back graph transactions and reports individual timings. Updated the design notes, coding guidelines and AGPL-3.0 license.
 
-- 示例墙和上传照片原来只按岩点颜色和位置分线。现在常规识别会在本地为每条候选估算起步和收尾手点，跳过贴地岩点、明确的脚点和疑似墙板上沿。总览用粗圈提示，选中后显示 START? 和 TOP?，证据不足的一端显示未知。保留已登记线路的标注，云端识别仍需手动开启。
+- `pnpm dev:motion` starts Next.js and a separate Python service from this repository. Neo4j searches for routes. Python optimizes 3D hip positions, joint bends and contact loads across the whole sequence, filters infeasible candidates and reranks within the same stability band. A second search can target moves that put too much load on bent arms. The reader reports when it falls back to the original poses because the service is unavailable.
+- Both reader languages identify the motion solver and show the estimated load on all four limbs before release at the selected step. Setup moves and moves on the wall have separate counts. Weight shifts do not add steps. Consecutive foot changes retain the shift onto the new supporting foot.
+- Improved knee tracking during high steps, including the left-foot move to R08 on Ruby. The solver tries sending the foot outward first and chooses knee rotation from the supporting leg’s trajectory. Graph search keeps a consistent final setup pose and avoids introducing high joint loads at landing.
 
-- 抱石读线原先把步数、体力和动作难度直接相加，可能为了省步接受一次极限伸展。现在从地面到双手到顶，先找最难动作负担最低的一档，再比较整条线的累积负担和个人偏好。即使选择「少几步」，也只在同档内比较。TypeScript 和 Neo4j 共用评分。
-- 动作评估新增留在墙上的支撑手抓握、脚点高差、落稳后髋部与双脚的位置关系。降低正常移重和增加中间脚点的代价，保留双手不动时的连续换脚。
-- 日英候选栏现在标明稳定优先的推荐，并随切换显示当前方案的难点步号和原因。关键动作改按身体负担选取，练习折扣不再降低难度。模型负责讲解，不能改排候选顺序。
+- Wide stances now check knee spacing and shin direction during landing and weight shifts when the feet straddle the hips. The planner rejects poses where both knees collapse inward and allows one knee to turn. Playback limits pelvic tilt, and older pose graphs expire automatically. On Ruby at 162 cm with standard mobility, the stability-first sequence reaches R11 with the left hand at step 8, then moves the right and left feet in succession.
+- Past attempts are now matched against individual climbing moves after the recommendation is ready. Playback starts immediately if only setup moves or alternatives match. A match identifies the current route and step and shows both moves if they differ. **Avoid** and **Practice** trigger replanning. Skipping the prompt keeps the current sequence.
 
-- 路线规划原来直接从任意可行的墙上起步姿势开始，现在从双手握住 START、双脚踩地开始。TypeScript 和 Neo4j 都会比较地面站位、左右脚顺序、承重脚上方的抬脚高度及中间换脚的代价。最低脚点可以作为过渡支撑，无法从地面起步时返回无解。
-- 单人回放、身高对比和命令行现在显示从地面到起步姿势的准备动作。可逐步查看每只脚从地面或前一脚点移到哪里。双脚站稳后接第 1 步出手，准备动作单独计数，沿用原有卡点和练习步号。
+- Regular scans estimate start and finish handholds locally for each candidate on the sample wall and uploads. They skip holds near the floor, explicit footholds and likely wall-panel edges. The overview uses thick rings. Selecting a route shows **START?** and **TOP?**, with unknown endpoints where evidence is weak. Registered routes keep their annotations. Cloud scanning remains opt-in.
 
-- 示例墙和上传页原先直接使用检测器的色名，右下方 5 枚受光线影响的白点被归为灰色。现在根据岩点中心区域的原图像素复核白色和蓝色，右侧白色候选可显示 8 枚岩点。同高度的备选点用虚线圈标记，不强行串成移动顺序。相同颜色的候选按左右位置区分。
+- From the ground to a two-handed finish, the planner first finds the lowest feasible difficulty band for the hardest move. It then compares total effort and personal preferences within that band. **Fewer moves** follows the same rule. TypeScript and Neo4j share the scoring model.
+- Move scoring now considers the grip of the supporting hand, height differences between footholds and the position of the settled hips relative to both feet. Reduced the cost of ordinary weight shifts and intermediate footholds, allowing consecutive foot changes while both hands stay fixed.
+- Candidate panels in both languages identify the stability-first recommendation and show the hardest step and its main contributing factor for the selected sequence. Physical demands determine key moves. Practice discounts leave difficulty unchanged. The model explains candidates while the planner controls their order.
 
-- 读线原来容易用一次大跨步省掉中间脚点，出现双脚挤在一起、髋部高过双手的姿势。现在结合承重脚位置、步幅、手脚高度和剩余支点选择动作，双手可以保持不动，连续换脚。高抬脚时允许髋部适当离墙，给屈膝留出空间。
-- 单人回放和身高对比原来在移重开始时就松开支点，现在先用四个支点移胯，移动一只手或脚，落稳后再承重。连续脚步之间根据下一步的支撑侧调整重心，单人回放和身高对比的停顿分别从 750 和 700 毫秒缩短到 180 毫秒。肩线随伸手侧倾，骨盆随抬脚转动，平滑肘膝转向并固定手脚接触点。
-- 更新跨线路记忆演示。新走法下，原来的第 9 步左脚踩 C08 在 Slate 上不再有对应动作。预设改为 Coral 第 1 步右手抓 C08 的两次害怕记录，已有个人记录不变。
+- Planning now starts with both hands on START and both feet on the ground. TypeScript and Neo4j compare ground stances, which foot moves first, step height above the supporting foot and the cost of intermediate foot changes. Low footholds can serve as stepping stones. An unreachable start returns no solution.
+- Solo playback, height comparisons and the CLI now show setup moves from the ground. Each step identifies where the foot starts and lands. The first hand move remains step 1 after both feet settle. Setup moves have a separate count, preserving existing step numbers for stuck moves and practice.
 
-- 示例墙原来只显示六条已登记线路，现在会按颜色、间距和纵向连续性补找候选线。合并同一岩点的重叠记录，允许其他颜色线路的专用脚点参与候选，并拆开相邻的同色线路。橙线旁的深绿色候选包含 9 个不同岩点。保留原线路、等级和读线结果。
-- 新照片原来只能查看识别提示或手动扫描标记，现在可直接查看线路候选。有岩点检测结果时按原图坐标投影，缺少检测结果时在浏览器内提取与墙面反差明显的色块。候选以点线显示，可隐藏或单独查看，覆盖较短的标为局部。窄屏选线时岩壁固定在列表上方。候选不自动定级或参与动作规划，也不触发 Nebius 调用。
+- Sample and upload previews recheck white and blue holds against the original pixels near each center. This corrects five white holds that lighting made appear grey at the lower right. The white candidate on the right can now show eight holds. Dashed rings mark alternatives at equal height without imposing an order. Position distinguishes candidates of the same color.
 
-- 读线与手动识图从可切换服务商改为统一使用 Nebius Token Factory。移除旧服务的接口、配置和界面入口，两项功能共用 `NEBIUS_API_KEY`，分别使用 `NEBIUS_MODEL` 和 `NEBIUS_VISION_MODEL`。未配置或服务异常时仍可使用本地读线。
-- Nebius 读线从逐步调用模型改为由服务端完成规划、重算和比较，再调用一次模型推荐候选并生成日英讲解。发送临时编号、目标、偏好模式、候选指标和关键动作提示，排除身体尺寸、训练记录和照片。手动识图仍最多调用 1 次。两者共享每分钟 30 次的 Nebius 上限和限流等待时间，管理页连接检查只查询模型目录，`pnpm smoke` 使用一次示例工具调用。
+- To avoid oversized steps that bunch the feet together and lift the hips above both hands, the planner considers the supporting foot, stride, limb heights and remaining contacts. Both hands can stay fixed through consecutive foot changes. High steps allow the hips to move away from the wall to make room for bent knees.
+- Solo and comparison playback shift the hips with all four contacts in place before moving one limb and loading it after landing. Consecutive steps shift weight toward the next support side. Pauses fell from 750 ms in solo playback and 700 ms in comparison to 180 ms in both. Shoulders tilt toward the reaching side, the pelvis follows the raised foot, and elbows and knees turn smoothly while contacts stay fixed.
+- Updated the cross-route memory demo because the step 9 left-foot move to C08 no longer has a counterpart on Slate. The preset now records two reports of fear on the step 1 right-hand reach to C08 on Coral. Existing personal records are unchanged.
 
-- 精简日英界面的上传、选线和读线说明。移除重复的拖放提示、扫描状态、身高浮层、文件哈希和未注册颜色图例，示例墙尺寸与检测统计改为展开查看。桌面端仅在悬停线路时显示图上名称，触屏保留线名，侧栏仍显示全部线路。读线页的 2D 提醒只在页脚显示。
-- 照片预览保留发送对象和单次付费提示，移除重复的服务商标识和操作说明。放大核对标记时从同时显示所有编号改为只显示选中项，返回全图恢复全部编号。
+- The sample wall now suggests routes beyond the six registered lines using color, spacing and vertical continuity. It merges overlapping records for the same hold, allows dedicated footholds from other colors and separates adjacent routes of the same color. The dark green candidate next to the orange line contains nine distinct holds. Registered routes, grades and readings are unchanged.
+- New photos can show possible routes immediately. The preview projects available detections using original image coordinates. Without detections, the regular browser preview finds color regions that contrast with the wall. Dotted routes can be hidden or isolated, and short sections are marked partial. On narrow screens the wall stays above the route list. Suggestions receive no automatic grade, trigger no Nebius calls and stay out of movement planning.
 
-- 上传页在配置视觉模型后，未注册的照片从只显示提示改为先预览，用户手动确认后才向 Nebius 发送一张去除原始元数据、长边不超过 1600 像素的图片。日英界面显示胶带、等级、起点和终点的估计位置，可按编号放大核对或隐藏编号。窄屏预览固定在列表上方。示例墙仍使用本地标注，新照片的标记不参与动作规划。
-- 新增独立的标记识别接口。未确认目标服务的预览无法发送。每次操作最多调用一次付费模型，沿用每分钟 10 次的视觉请求上限，遇到限流按提示暂停，不自动重试。
+- Consolidated route reading and manual image scans on Nebius Token Factory. Removed the old provider’s API, settings and controls. Both features share `NEBIUS_API_KEY` and use `NEBIUS_MODEL` and `NEBIUS_VISION_MODEL` respectively. Local route reading remains available when the service is unavailable or unconfigured.
+- For Nebius route reading, the server plans, replans and compares candidates before a single model call selects a recommendation and writes Japanese and English notes. Requests include temporary IDs, goals, preference mode, candidate metrics and key-move cues. They exclude body measurements, training history and photos. Manual scans use at most one call. Both features share a 30-call-per-minute limit and honor retry delays. Admin checks query only the model catalog. `pnpm smoke` makes one sample tool call.
 
-- Neo4j 连接从只识别 `NEO4J_USER` 改为优先读取 Aura 官方凭据文件的 `NEO4J_USERNAME`，兼容原字段及可选数据库名。Aura 要求使用加密连接。新增只读的 `pnpm neo4j:check`，能区分凭据缺失、连接失败、已有数据和 APOC 执行权限，避免检查时调用模型或同步本地记录。
-- 首次连接 Aura 的握手超时由 2 秒延长至 5 秒，健康检查和记忆读写超时由 3.5 秒延长至 7 秒，减少首次建连时过早回退到本地的情况。规划事务仍限时 8 秒。
+- Simplified upload, route selection and reader instructions in both languages. Removed duplicate drag-and-drop hints, scan status, the floating height panel, file hashes and the unregistered-color legend. Sample dimensions and detection statistics are available on expansion. Desktops show route names on the wall on hover. Touchscreens keep them visible, and the sidebar lists every route. The reader keeps the 2D reminder in the footer.
+- Photo previews retain the destination and one-time charge notice. Removed duplicate provider labels and instructions. Zooming in on a marker now highlights only the selected number. Returning to the full image restores all numbers.
 
-- 示例岩壁从 Coral、Slate 两条线扩展到六条，新增 Blush、Jade、Gold、Ruby，关联 45 个已有检测岩点。新增线路按颜色和位置预标注起终点及手脚点，暂未定级。
-- 扫描结束后整墙同时显示六条彩色线路，可点选线名、连线或岩点，也可通过卡片预览和选择。检测统计移至岩壁摘要，避免遮挡线路。读线、身高对比、标注工具和离线检测评估同步覆盖新增线路。
-- Neo4j 的 `seed`、`parity` 命令新增可选线路 ID，可单独处理新增线路的身高数据。默认仍处理 Coral 和 Slate 的四组身高数据，保留原请求上限。
-- 读线和身高对比从浏览器模拟切换到 Next.js 服务端计算。新增三维关节求解、四肢支点状态图和最短路径搜索，根据身高、臂展、柔韧度和目标生成最多三条手序不同的候选。无法到顶时明确返回无解。
-- 读线页改用 SSE 接收工具执行情况、重算提示、候选和日英讲解。避开模式会解释走法从哪一步改变，练习模式会标出命中步骤。身高对比用同一套中性参数计算首次分歧。
-- 动作回放由平面关节估算改为与规划器共用三维关节求解。过渡时按最长 3 cm 的间距和每 50 ms 的播放位置校验支撑肢体，排除中途无法维持支撑的走法。
-- 卡点、练习偏好、完攀和演示设置从浏览器状态移至服务端。单人记录可在本地跨重启保留，支持配置 Neo4j，断联期间记录的操作在恢复后同步。演示预置对应珊瑚线 162 cm、安定重视、第 9 步 C08。
-- 照片入口改为按原图 SHA-256 匹配人工校正的岩壁标注。未匹配的照片默认提示尚未分析，可配置单独的识别服务。管理页从模拟预检切换到实际检查，显示当前记录位置。
-- 新增可选 Neo4j/APOC 规划、教练知识和 Nebius 工具调用。未配置或服务异常时使用 TypeScript 搜索及本地策略。开发和生产启动命令默认仅监听本机，接口增加来源检查、输入校验、请求预算和限流。
-- 新增路线校验、预计算、引擎比对、检测精度评估和离线回归测试。严格验收另行报告未达到设计目标的动作和识别指标。
+- With a vision model configured, an unregistered photo opens in preview. Only after confirmation does the app send Nebius a copy stripped of original metadata and resized to a maximum long edge of 1,600 pixels. Both languages show numbered estimates for tape, grades, starts and finishes. Users can zoom in or hide the markers. On narrow screens the preview stays above the list. The sample wall keeps its local annotations. Markers from new photos stay out of movement planning.
+- Added a separate endpoint for marker recognition. It requires confirmation of the destination service, permits at most one paid call per action and shares the vision limit of 10 requests per minute. Rate limiting pauses scans without an automatic retry.
+
+- Neo4j now prefers `NEO4J_USERNAME` from Aura credential files, with support for `NEO4J_USER` and an optional database name. Aura requires an encrypted connection. The read-only `pnpm neo4j:check` distinguishes missing credentials, connection failures, existing data and APOC permissions without calling a model or syncing local records.
+- Extended the initial Aura handshake timeout from 2 to 5 seconds and the health check and memory read/write timeouts from 3.5 to 7 seconds. This reduces premature fallback on the first connection. Planning transactions retain the 8-second limit.
+
+- Expanded the sample wall from Coral and Slate to six routes. Blush, Jade, Gold and Ruby use 45 existing detections. Color and position provided preliminary annotations for starts, finishes, handholds and footholds. The new routes remain ungraded.
+- After scanning, the full wall displays all six routes in color. Select a route by its name, connecting line, hold or preview card. Detection statistics moved into the wall summary to keep the routes visible. The reader, comparison view, annotation tool and offline vision evaluation now cover the additional routes.
+- The Neo4j `seed` and `parity` commands accept optional route IDs to process height data for individual routes. The default still covers the four height configurations for Coral and Slate, with the same request limits.
+- Moved route reading and height comparison to the Next.js server. A 3D joint solver, a graph of four-limb contact states and shortest-path search generate up to three distinct hand sequences based on height, arm span, mobility and goals. The planner reports when it cannot reach the top.
+- The reader uses server-sent events to receive tool activity, replanning notices, candidates and bilingual coaching. **Avoid** explains where the sequence changes. **Practice** marks matching steps. Height comparison finds the first divergence using the same neutral preferences.
+- Playback now shares the planner’s 3D joint solver. It checks supporting limbs at intervals of at most 3 cm along transitions and at every 50 ms playback position, rejecting sequences that lose support in transit.
+- Moved stuck moves, practice preferences, sends and demo settings to the server. Single-climber records persist across local restarts. Optional Neo4j sync catches up after outages. The initial demo preset used Coral at 162 cm with a stability-first goal and C08 at step 9.
+- The photo entry point matches the original SHA-256 against human-reviewed wall annotations. Unmatched photos default to an unanalyzed state unless a separate recognition service is configured. The admin page now runs live checks and shows where records are stored.
+- Added optional Neo4j/APOC planning, coaching knowledge and Nebius tool calls. TypeScript search and local policies remain available without those services. Development and production start commands bind to loopback by default. Endpoints enforce origin checks, input validation, request budgets and rate limits.
+- Added route validation, precomputation, engine comparisons, detection accuracy evaluation and offline regression tests. Strict acceptance checks separately report motion and recognition metrics that fall short of the design targets.
