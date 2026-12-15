@@ -81,14 +81,17 @@ it('leaves unknown images unanalysed and blocks even an old opt-in request for m
   expect(fetch).not.toHaveBeenCalled();
 });
 
-it('displays only the configured service result for a new wall in the demo', async () => {
+it.each(['balanced', 'full', 'compact'])('displays only the %s service result for a new wall in the demo', async profile => {
   const detector = 'http://127.0.0.1:8000/analyze';
   vi.stubEnv('VISION_SERVICE_URL', detector);
   const sha256 = createHash('sha256').update(new Uint8Array(await jpeg.arrayBuffer())).digest('hex');
   const wall = {
     photo: 'preview', sha256, calibrated: false, pxPerCm: 1, originPx: { x: 0, y: 612 },
     wall: { widthCm: 986, heightCm: 612 }, stats: { autoDetected: 1, manualCorrections: 0 },
-    holds: [{ ...WALL.holds[0], route: null, routeHoldId: null, manual: false, color: 'grey' }],
+    detector: profile,
+    holds: [{ ...WALL.holds[0], route: null, routeHoldId: null, manual: false, color: 'grey',
+      shape: 'unknown', detectionScore: 0.91, shapeScore: 0.39,
+      outlineSource: profile === 'compact' ? 'grabcut' : 'mask-rcnn' }],
   };
   vi.mocked(fetch).mockResolvedValueOnce(Response.json(wall));
   const result = await (await preview(upload())).json();

@@ -49,6 +49,8 @@ The planner estimates movement on a vertical wall. It can miss a valid sequence 
 
 You can review holds and possible routes on an uploaded JPEG, PNG, or WebP image up to 8 MiB. **Move playback requires a registered route.** Uploading a photo alone does not create one.
 
+For local detection, outlines and suggested hold types, follow the [vision setup](vision/README.md) and run `pnpm dev:vision`. With CRUX installed, auto runs three detections per photo. Without CRUX it uses the bundled compact profile. The [ablation study](vision/reports/ablation/README.md) compares accuracy, latency and peak memory on 50 segmentation and 15 separate classification test photos.
+
 The default local setup keeps photos on your machine and saves attempts for one climber. A configured vision service can receive uploads. The optional Nebius marking scan sends a preview when you select it. See [configuration and data](docs/development.md#configuration-and-data) before connecting services or sharing a deployment.
 
 ## Development
@@ -64,4 +66,4 @@ Next.js serves the Japanese and English interfaces. The TypeScript planner gener
 
 ## License and credits
 
-Obuzabe is licensed under [AGPL-3.0](LICENSE). The sample wall uses a cropped and resized [photograph by Miyuki Meinaka](https://commons.wikimedia.org/wiki/File:Bouldering_Wall_in_Nikkan_Arena_Tochigi.jpg). Hold detection uses [FreeClimbs by John LaRocque](https://huggingface.co/jwlarocque/yolov8n-freeclimbs-detect-2). The app’s **Credits** panel lists additional data sources and licenses.
+Obuzabe is licensed under [AGPL-3.0](LICENSE). The sample wall uses a cropped and resized [photograph by Miyuki Meinaka](https://commons.wikimedia.org/wiki/File:Bouldering_Wall_in_Nikkan_Arena_Tochigi.jpg). See [model and data credits](vision/models/README.md) for the hold detectors, segmenter and separately licensed grip classifier. The app’s **Credits** panel lists additional data sources and licenses.

@@ -13,6 +13,7 @@
     "rehearse": "node --import tsx scripts/rehearse.ts",
     "pick-model": "node --import tsx scripts/pick-model.ts",
     "dev:motion": "node scripts/motion.mjs dev",
+    "dev:vision": "node scripts/motion.mjs vision",
     "motion": "node scripts/motion.mjs serve",
     "build": "next build",
     "build:public": "node scripts/build-public.mjs",

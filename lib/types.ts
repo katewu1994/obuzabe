@@ -104,8 +104,15 @@ export const WallTruthSchema = WallGeometrySchema.refine(data =>
 // Pixel-only previews have no registered holds and cannot be exported as a checked wall.
 export const WallPreviewSchema = z.union([WallTruthSchema, WallGeometrySchema.extend({
   calibrated: z.literal(false), photo: z.literal('preview'), pxPerCm: z.literal(1),
-  holds: z.array(WallHoldSchema.extend({ route: z.null(), routeHoldId: z.null(), manual: z.literal(false) })),
+  detector: z.enum(['full', 'balanced', 'compact', 'opencv']).optional(),
+  holds: z.array(WallHoldSchema.extend({
+    route: z.null(), routeHoldId: z.null(), manual: z.literal(false),
+    detectionScore: z.number().min(0).max(1).optional(),
+    shapeScore: z.number().min(0).max(1).optional(),
+    outlineSource: z.enum(['mask-rcnn', 'grabcut', 'box', 'contrast']).optional(),
+  })),
 })]);
+export type WallPreview = z.infer<typeof WallPreviewSchema>;
 export type WallTruth = z.infer<typeof WallTruthSchema>;
 
 /** Spec 11.5 */

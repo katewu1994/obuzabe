@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { DIR8, REACH_BUCKETS } from './planner/signature';
-import { GOALS, LIMBS, ShapeSchema, type AIProvider, type MemoryEntry, type Personal, type WallTruth } from './types';
+import { GOALS, LIMBS, ShapeSchema, type AIProvider, type MemoryEntry, type Personal, type WallPreview, type WallTruth } from './types';
 import { ROUTE_IDS } from './wall';
 
 const height = z.int().min(140).max(200);
@@ -59,4 +59,4 @@ export type MarkerResult = z.infer<typeof markerResultSchema>;
 export type VisionResult = { serverOnly?: true } & (
   | { status: 'cached'; sha256: string; autoDetected: number; manualCorrections: number; wall: WallTruth }
   | { status: 'not-analyzed'; sha256: string; markerProvider: MarkerProvider | null }
-  | { status: 'analyzed'; sha256: string; wall: WallTruth; markerProvider: MarkerProvider | null });
+  | { status: 'analyzed'; sha256: string; wall: WallPreview; markerProvider: MarkerProvider | null });

@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- **In local development.** The local vision service now defaults to three detection passes (`balanced`) when CRUX is installed. This saves the FreeClimbs download and inference pass. Use `full` to retain the four-pass configuration for higher recall.
+- The local vision service now defaults to three detection passes (`balanced`) when CRUX is installed. This saves the FreeClimbs download and inference pass. Use `full` to retain the four-pass configuration for higher recall. See the [ablation study](vision/reports/ablation/README.md) for the measured trade-offs.
 
-- **In local development.** Added `pnpm dev:vision` for local hold detection, outline extraction and classification into six grip types. Low-confidence predictions keep the `unknown` label. The local vision documentation includes setup instructions, real-photo benchmarks and an ablation study.
+- Added `pnpm dev:vision` for local hold detection, outline extraction and classification into six grip types. Low-confidence predictions keep the `unknown` label. See the [setup instructions](vision/README.md) and [real-photo benchmarks](vision/reports/README.md).
 
 - Added a [public demo](https://obuzabe-public.vercel.app/ja) where visitors can plan, replay and compare climbs on six sample routes in the browser. The main site still requires sign-in. The public build omits admin tools, personal history, uploads and APIs. It saves no attempts or sends and makes no paid model calls.
 

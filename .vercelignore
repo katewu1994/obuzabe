@@ -11,6 +11,8 @@
 *.tsbuildinfo
 *eo4j-*.txt
 docs/
+CHANGELOG.zh-CN.md
 out/
 data/local-memory*
 data/cache/
+vision/reports/

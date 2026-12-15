@@ -144,7 +144,7 @@ def model_holds(image, detector, count, confidence, side):
 
 
 def analyze(raw, photo, proposals=None, *, count=2, threshold=20, nms=.25,
-            detector=None, confidence=.25, side=1280):
+            detector=None, confidence=.25, side=2560):
     if count not in (1, 2, 3, 4) or not (0 < threshold < 255 and 0 < nms < 1):
         raise ValueError("Invalid tiles, contrast or NMS setting")
     sha = hashlib.sha256(raw).hexdigest()
@@ -155,7 +155,7 @@ def analyze(raw, photo, proposals=None, *, count=2, threshold=20, nms=.25,
     size = {"w": w, "h": h}
     holds = []
     if detector:
-        if proposals is not None or not (0 < confidence < 1 and 32 <= side <= 2048):
+        if proposals is not None or not (0 < confidence < 1 and 32 <= side <= 2560):
             raise ValueError("Invalid detector settings")
         predicted = model_holds(image, detector, count, confidence, side)
         for hold in sorted(predicted, key=lambda item: -item["conf"]):
@@ -188,7 +188,7 @@ def main():
     source.add_argument("--detector", type=Path, help="Local single-class YOLOv8 ONNX file")
     source.add_argument("--from-photo", action="store_true", help="Ignore existing detector proposals")
     parser.add_argument("--confidence", type=float, default=.25)
-    parser.add_argument("--side", type=int, default=1280, help="Detector input resolution")
+    parser.add_argument("--side", type=int, default=2560, help="Detector input resolution")
     parser.add_argument("--tiles", type=int, default=2, choices=range(1, 5))
     parser.add_argument("--contrast", type=float, default=20)
     parser.add_argument("--nms", type=float, default=.25)
