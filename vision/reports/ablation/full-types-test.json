@@ -1,0 +1,348 @@
+{
+  "dataset": "diegospaziani/indoor-climbing-gym-hold-classification-dataset",
+  "revision": "3",
+  "split": "types-test",
+  "profile": "full",
+  "sources": {
+    "mask-rcnn": 1757,
+    "grabcut": 88
+  },
+  "totals": {
+    "truth": 1433,
+    "predicted": 1845,
+    "box50": 1345,
+    "classified": 1037,
+    "correct": 975,
+    "box50_precision": 0.729,
+    "box50_recall": 0.93859,
+    "box50_f1": 0.82062,
+    "accuracy": 0.94021,
+    "coverage": 0.771,
+    "end_to_end_recall": 0.68039,
+    "confusion": {
+      "jug/jug": 416,
+      "crimp/crimp": 343,
+      "volume/volume": 12,
+      "sloper/sloper": 57,
+      "crimp/jug": 21,
+      "pinch/pinch": 132,
+      "pocket/pocket": 15,
+      "jug/crimp": 15,
+      "crimp/sloper": 1,
+      "sloper/jug": 3,
+      "pinch/crimp": 5,
+      "pinch/jug": 6,
+      "jug/sloper": 3,
+      "jug/pinch": 3,
+      "crimp/pinch": 5
+    },
+    "ms_p50": 2005,
+    "ms_p95": 2363
+  },
+  "images": [
+    {
+      "photo": "20250514_222548_jpg.rf.68c1c417349801569b264eb959964db3.jpg",
+      "sha256": "0c249fda0d54ba9a4325166b9ee1cfb4c3e3ab8709b4152b1c19d65cc6034cb3",
+      "ms": 2356,
+      "truth": 82,
+      "predicted": 212,
+      "box50": 81,
+      "classified": 71,
+      "correct": 67,
+      "confusion": {
+        "jug/jug": 18,
+        "crimp/crimp": 39,
+        "volume/volume": 1,
+        "sloper/sloper": 3,
+        "crimp/jug": 2,
+        "pinch/pinch": 5,
+        "pocket/pocket": 1,
+        "jug/crimp": 2
+      }
+    },
+    {
+      "photo": "20250514_222611_jpg.rf.cde1d7a270e2e15ecd74140529c08b0c.jpg",
+      "sha256": "872f4e14c0eabfda373699625a5bb4bd044f221d7cea146688be12d064ad5a2f",
+      "ms": 2378,
+      "truth": 78,
+      "predicted": 250,
+      "box50": 75,
+      "classified": 72,
+      "correct": 71,
+      "confusion": {
+        "jug/jug": 22,
+        "crimp/crimp": 41,
+        "sloper/sloper": 2,
+        "pinch/pinch": 3,
+        "pocket/pocket": 3,
+        "crimp/sloper": 1
+      }
+    },
+    {
+      "photo": "20250514_223817_jpg.rf.573b02e88c668daeaa9997821fc95385.jpg",
+      "sha256": "156f5134aee9e196f9c88c1fa7ce53ddf8ad4ca23953cb3cd3608885585a3c58",
+      "ms": 2329,
+      "truth": 215,
+      "predicted": 266,
+      "box50": 194,
+      "classified": 125,
+      "correct": 116,
+      "confusion": {
+        "jug/jug": 49,
+        "crimp/crimp": 52,
+        "pinch/pinch": 10,
+        "sloper/jug": 2,
+        "sloper/sloper": 5,
+        "jug/crimp": 2,
+        "crimp/jug": 4,
+        "pinch/crimp": 1
+      }
+    },
+    {
+      "photo": "20250522_160348_jpg.rf.1b1ecfa1c6e8bafa07f7ea3b6bca2102.jpg",
+      "sha256": "12c43c9ff11f6e1e967231164f9d68cc8aec7a3dc6e7d4969aee7fb41c5c9923",
+      "ms": 1701,
+      "truth": 22,
+      "predicted": 24,
+      "box50": 22,
+      "classified": 17,
+      "correct": 15,
+      "confusion": {
+        "jug/jug": 9,
+        "pinch/pinch": 5,
+        "crimp/crimp": 1,
+        "crimp/jug": 2
+      }
+    },
+    {
+      "photo": "20250522_160513_jpg.rf.714216cb8a1104815e27b25566e2ff41.jpg",
+      "sha256": "2c84929401169de5e8d9aa3106e9d4eb81aeaee648e1395dfaacc78c49d43b20",
+      "ms": 2164,
+      "truth": 138,
+      "predicted": 160,
+      "box50": 134,
+      "classified": 99,
+      "correct": 94,
+      "confusion": {
+        "jug/jug": 48,
+        "pinch/pinch": 19,
+        "crimp/crimp": 19,
+        "pocket/pocket": 3,
+        "pinch/jug": 2,
+        "sloper/sloper": 5,
+        "crimp/jug": 2,
+        "jug/crimp": 1
+      }
+    },
+    {
+      "photo": "20250522_161308_jpg.rf.068154168456e6687bc10d13ba6bb58e.jpg",
+      "sha256": "e3e96a432f0fce2983e834dfba9e7c5f4b63dd168008400344deda6c4f5b7774",
+      "ms": 2230,
+      "truth": 163,
+      "predicted": 190,
+      "box50": 158,
+      "classified": 120,
+      "correct": 113,
+      "confusion": {
+        "pinch/pinch": 17,
+        "jug/jug": 57,
+        "crimp/crimp": 30,
+        "sloper/sloper": 6,
+        "pocket/pocket": 3,
+        "crimp/jug": 3,
+        "sloper/jug": 1,
+        "jug/crimp": 1,
+        "jug/sloper": 1,
+        "pinch/crimp": 1
+      }
+    },
+    {
+      "photo": "20250522_161541_jpg.rf.76c1b09ce5755d4c614e3d02893104a3.jpg",
+      "sha256": "e3de3420e2d409ca8942a6d108f0156bf3ab8cfaaeda60bab521d1418ec25804",
+      "ms": 2237,
+      "truth": 172,
+      "predicted": 197,
+      "box50": 172,
+      "classified": 143,
+      "correct": 141,
+      "confusion": {
+        "pocket/pocket": 2,
+        "pinch/pinch": 25,
+        "crimp/crimp": 22,
+        "jug/jug": 88,
+        "sloper/sloper": 4,
+        "crimp/jug": 1,
+        "pinch/crimp": 1
+      }
+    },
+    {
+      "photo": "20250522_161705_jpg.rf.03c546340f5bbdb89dc613c978f3a866.jpg",
+      "sha256": "3014166a5a2a17fd95982a45c621b61c9246b3abc4e0ef669dbb1192fb6574ed",
+      "ms": 1753,
+      "truth": 26,
+      "predicted": 27,
+      "box50": 26,
+      "classified": 18,
+      "correct": 17,
+      "confusion": {
+        "crimp/crimp": 7,
+        "jug/jug": 7,
+        "pinch/pinch": 2,
+        "sloper/sloper": 1,
+        "pinch/jug": 1
+      }
+    },
+    {
+      "photo": "20250522_161748_jpg.rf.a57a4cc2923eb3e4ac689d09136f68bf.jpg",
+      "sha256": "74683f2b9bec4e37eaae3b70aed67c163556a531bb5c6bb99f90c3e7d7373d8d",
+      "ms": 1803,
+      "truth": 42,
+      "predicted": 46,
+      "box50": 41,
+      "classified": 37,
+      "correct": 35,
+      "confusion": {
+        "jug/jug": 13,
+        "crimp/crimp": 14,
+        "volume/volume": 1,
+        "jug/pinch": 1,
+        "sloper/sloper": 2,
+        "pocket/pocket": 1,
+        "pinch/pinch": 4,
+        "jug/crimp": 1
+      }
+    },
+    {
+      "photo": "20250522_162120_jpg.rf.a016caf969ab03f15084c17edfa5542e.jpg",
+      "sha256": "c59cdfcbd59b65f0f2195032c37d82f68c67019c6864be216aa5d169f8271b40",
+      "ms": 2005,
+      "truth": 114,
+      "predicted": 124,
+      "box50": 110,
+      "classified": 101,
+      "correct": 99,
+      "confusion": {
+        "jug/jug": 44,
+        "pinch/pinch": 27,
+        "crimp/crimp": 17,
+        "sloper/sloper": 9,
+        "pocket/pocket": 2,
+        "crimp/pinch": 1,
+        "pinch/jug": 1
+      }
+    },
+    {
+      "photo": "20250526_112634_jpg.rf.2d67b654ba8bd5d7ee6ff66dc645bfbd.jpg",
+      "sha256": "4dfcc1db24197ca13d712563b8a920f5792a7fa746bacfdd800e1009c1d5b0c2",
+      "ms": 2092,
+      "truth": 126,
+      "predicted": 117,
+      "box50": 110,
+      "classified": 90,
+      "correct": 86,
+      "confusion": {
+        "sloper/sloper": 6,
+        "crimp/crimp": 45,
+        "pinch/pinch": 10,
+        "jug/jug": 20,
+        "volume/volume": 5,
+        "pinch/jug": 1,
+        "jug/crimp": 2,
+        "crimp/jug": 1
+      }
+    },
+    {
+      "photo": "20250526_112803_jpg.rf.699ca16adaf7ed213c868fc0c9a6a0cf.jpg",
+      "sha256": "15251b185e22c5e6ee6c5744614707d5e7db89f65553fbbbfe56fbca795f7d2d",
+      "ms": 1827,
+      "truth": 78,
+      "predicted": 72,
+      "box50": 70,
+      "classified": 40,
+      "correct": 35,
+      "confusion": {
+        "jug/jug": 15,
+        "sloper/sloper": 3,
+        "crimp/crimp": 15,
+        "volume/volume": 1,
+        "pinch/pinch": 1,
+        "jug/crimp": 1,
+        "crimp/jug": 3,
+        "pinch/crimp": 1
+      }
+    },
+    {
+      "photo": "20250526_112933_jpg.rf.99d0513b2e1b4c17c48fb00d126b88cf.jpg",
+      "sha256": "4f8778cbaddbbf86ce7ee0d95c8cede0a084451bb065534eb33a455eb308fe1f",
+      "ms": 1805,
+      "truth": 63,
+      "predicted": 55,
+      "box50": 52,
+      "classified": 37,
+      "correct": 36,
+      "confusion": {
+        "crimp/crimp": 16,
+        "jug/jug": 13,
+        "sloper/sloper": 4,
+        "pinch/pinch": 2,
+        "volume/volume": 1,
+        "jug/crimp": 1
+      }
+    },
+    {
+      "photo": "20250526_112947_jpg.rf.42e9a91f71c8c9f62fe1baa9c96a7e93.jpg",
+      "sha256": "fc927c3b3e36d9926eaf7e6b89ef97e834dd458aac258784f0ae2c0cbca19a8b",
+      "ms": 1760,
+      "truth": 48,
+      "predicted": 43,
+      "box50": 39,
+      "classified": 23,
+      "correct": 20,
+      "confusion": {
+        "crimp/crimp": 9,
+        "sloper/sloper": 5,
+        "jug/jug": 1,
+        "volume/volume": 3,
+        "jug/sloper": 1,
+        "pinch/pinch": 2,
+        "crimp/jug": 2
+      }
+    },
+    {
+      "photo": "20250526_112957_jpg.rf.bb64599d517af891decf98cc6c2804af.jpg",
+      "sha256": "5289606a279e1c1e74320d8f88fd9f639f8a22186c071e1092ddbd9e75a0a862",
+      "ms": 1791,
+      "truth": 66,
+      "predicted": 62,
+      "box50": 61,
+      "classified": 44,
+      "correct": 30,
+      "confusion": {
+        "pinch/jug": 1,
+        "jug/jug": 12,
+        "sloper/sloper": 2,
+        "jug/sloper": 1,
+        "crimp/crimp": 16,
+        "jug/pinch": 2,
+        "jug/crimp": 4,
+        "crimp/pinch": 4,
+        "crimp/jug": 1,
+        "pinch/crimp": 1
+      }
+    }
+  ],
+  "resources": {
+    "views": [
+      "original",
+      "bright",
+      "crux",
+      "freeclimbs"
+    ],
+    "model_bytes": 102788989,
+    "system": "Darwin",
+    "machine": "arm64",
+    "python": "3.12.16",
+    "worker_peak_bytes": 3385819136,
+    "worker_cpu_seconds": 135.931
+  }
+}

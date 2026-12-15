@@ -62,7 +62,8 @@ def test_local_onnx_input_and_raw_box_projection(monkeypatch):
     assert abs(hold["center"]["y"] - result["imageSize"]["h"]/2) < 2
 
 
-def test_upload_is_an_uncalibrated_preview_only():
+def test_contrast_only_upload_is_uncalibrated(monkeypatch):
+    monkeypatch.setenv("VISION_PROFILE", "opencv")
     raw = PHOTO.read_bytes()
     with TestClient(app) as client:
         response = client.post("/analyze", files={"file": ("wall", raw, "application/octet-stream")})
