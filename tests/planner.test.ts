@@ -72,13 +72,15 @@ it('distinguishes diagonal and same-side supports, lock-offs and wide feet', () 
 it('keeps hard exclusions ahead of practice discounts in the cost formula', () => {
   const e = { reachRatio: 0.8, reachKey: 'LH:up', mobNeed: 1, footRaise: 0.2, hipShift: 0.3, isMatch: true,
     gripShape: 'jug', gripCost: 0.1, signature: 'test', crossed: true, barnDoor: 0.4, lockOff: 0.2, stanceWidth: 3,
-    strain: 0.1, hipOut: 0.5, eps: 1e-8 } as Edge;
+    strain: 0.1, hipOut: 0.5, eps: 1e-8, li: 0, releaseGap: 0,
+    supportGrips: [{ shape: 'jug', cost: 0.1 }] } as Edge;
   const ctx = { personal: { ...emptyMemory().personal, fear: 1.5, gripMult: { jug: 2 } }, w: DEFAULT_WEIGHTS,
     avoid: { test: 0.5 }, practice: { test: 1 } };
   const effort = 0.15 + 0.4 + 0.3 + 0.15 + 0.2 + 0.5 + 0.6 + 0.16 + 0.3 + 0.1 + 0.25 + 3;
   const load = [0.1 / 0.22, 0.4 / 0.8, 0.9, 0.1 / 0.8, 0.2 / 0.5, 0.2 / 0.9, 0.2 / 0.4];
-  const exposure = load.reduce((sum, x) => sum + x ** 4, 0);
-  expect(edgeCost(e, ctx)).toBeCloseTo(2 * exposure + effort * 0.3 + 1e-8, 10);
+  const exposure = load.reduce((sum, x) => sum + x ** 4, 0) + (0.5 * load[0]) ** 2;
+  const discomfort = 0.5 * DEFAULT_WEIGHTS.barn * 0.5 ** 2;
+  expect(edgeCost(e, ctx)).toBeCloseTo(2 * exposure + discomfort + effort * 0.3 + 1e-8, 10);
   for (const patch of [{ reachRatio: 1.001 }, { mobNeed: 1.2 }, { footRaise: 0.401 }])
     expect(edgeCost({ ...e, ...patch }, ctx)).toBe(Infinity);
   ctx.personal.reachMult['LH:up'] = 0.8;

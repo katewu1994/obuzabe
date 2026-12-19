@@ -1,6 +1,9 @@
 import { expect, it } from 'vitest';
 import { bodyDims } from '@/lib/body/anthropometry';
-import { edgeCost } from '@/lib/planner/cost';
+import { edgeCost, goalWeights } from '@/lib/planner/cost';
+import { candidates, localShortest } from '@/lib/planner/engine/candidates';
+import { toBeta } from '@/lib/planner/steps';
+import { profile, routeFor } from '@/lib/server/profiles';
 import { coordination, type Edge } from '@/lib/planner/moveFeatures';
 import { emptyMemory } from '@/lib/server/memoryModel';
 import { DEFAULT_WEIGHTS, type Vec } from '@/lib/types';
@@ -10,10 +13,26 @@ const hip = { x: 0, y: 0 };
 const hands = [{ x: 0, y: 85 }, { x: 25, y: 85 }];
 const ctx = { w: DEFAULT_WEIGHTS, personal: emptyMemory().personal, avoid: {}, practice: {} };
 
+it('compares foot placements within a hand sequence, preserving the mount and all hand moves', async () => {
+  const { graph } = await profile('coral', 162, 1), route = routeFor('coral');
+  const c = { ...ctx, stable: true, w: goalWeights(['stable']), personal: { ...ctx.personal, mobility: .8 } };
+  const search = localShortest(graph, c);
+  const original = search(new Map())!;
+  const baseline = toBeta(route, graph, original.path, original.start, 0, c, 'baseline');
+  const [chosen] = await candidates(route, graph, c, 1);
+  expect(chosen.handSequence).toEqual(baseline.handSequence);
+  expect(chosen.entry.slice(0, 3).map(s => s.to)).toEqual(baseline.entry.slice(0, 3).map(s => s.to));
+  expect(chosen.metrics.demandingMoves.length).toBeLessThan(baseline.metrics.demandingMoves.length);
+  expect(chosen.metrics.steps).toBeGreaterThan(baseline.metrics.steps);
+  expect(chosen.metrics.armExtension).toBeGreaterThanOrEqual(.8);
+  expect(chosen.metrics.peakBand).toBe(baseline.metrics.peakBand);
+});
+
 // Isolate footwork by holding grip, endpoint extension and joint strain constant.
 function cost(li: number, from: Vec[], to: Vec[]) {
   return edgeCost({
     ...coordination(d, li, hip, from, to),
+    li, releaseGap: 0, supportGrips: [{ shape: 'jug', cost: 0.1 }],
     reachRatio: 0.6, gripCost: 0.1, footRaise: 0, hipShift: 0, mobNeed: 1,
     strain: 0, hipOut: 0, eps: 0,
   } as Edge, ctx);

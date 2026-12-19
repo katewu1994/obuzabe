@@ -140,6 +140,8 @@
     "gripSub": "滑る・痛い",
     "fear": "怖い",
     "fearSub": "動き出せない",
+    "footwork": "足の置き方",
+    "footworkSub": "足元が安定しない",
     "saved": "{hold} を記録 · この動きで {times} 回目",
     "undo": "取り消す",
     "undone": "止まった記録を取り消しました",
@@ -208,6 +210,7 @@
     "title": "手順",
     "candidates": "候補",
     "stabilityPick": "おすすめの手順 {beta}",
+    "demandingMoves": "負荷が高い動きは準備を含めて{count}回",
     "repeat": "前回の動きを確認（{index} 手目 → {hold}）",
     "cruxMove": "{beta} の核心 · {n}手目",
     "cruxEntry": "{beta} の核心 · スタート準備",
@@ -234,7 +237,9 @@
     "one-hand": "片手",
     "two-hand": "両手",
     "sent": "完登！",
-    "sentToast": "完登おめでとう！次の提案を少しゆるめます"
+    "followed": "手順{beta}で登れたので、手足の動きも記録する",
+    "sentToast": "完登を記録しました。",
+    "learnedToast": "完登と手順を記録しました。次の提案に活かします。"
   },
   "coord": {
     "barnDoor": "開きやすい",
@@ -264,7 +269,8 @@
     "editBody": "からだを変更",
     "compare": "身長で比較",
     "hits": "{n} 手",
-    "noSimilar": "似た動きなし",
+    "noSimilar": "この手順に似た動きなし",
+    "practiceOption": "手順{beta}で練習可",
     "reading": "あなたの身長で読んでいます",
     "unreachable": "{h} cm では届く手順が見つかりませんでした"
   },

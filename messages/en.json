@@ -140,6 +140,8 @@
     "gripSub": "Slips or hurts",
     "fear": "Too scary",
     "fearSub": "Can’t commit",
+    "footwork": "Footwork",
+    "footworkSub": "I need a steadier foothold",
     "saved": "{hold} saved · {times}× on this move",
     "undo": "Undo",
     "undone": "Stuck record removed",
@@ -208,6 +210,7 @@
     "title": "Beta",
     "candidates": "Candidates",
     "stabilityPick": "Recommended sequence {beta}",
+    "demandingMoves": "{count, plural, one {# demanding move} other {# demanding moves}} including setup",
     "repeat": "Revisit move {index} to {hold}",
     "cruxMove": "Crux in {beta} · Move {n}",
     "cruxEntry": "Crux in {beta} · Setup",
@@ -234,7 +237,9 @@
     "one-hand": "One-hand",
     "two-hand": "Two-hand",
     "sent": "Sent it!",
-    "sentToast": "Nice send! Next suggestions get a little bolder"
+    "followed": "I used sequence {beta}. Save my hand and foot moves.",
+    "sentToast": "Send saved.",
+    "learnedToast": "Send and sequence saved for future suggestions."
   },
   "coord": {
     "barnDoor": "Barn-door risk",
@@ -264,7 +269,8 @@
     "editBody": "Edit body",
     "compare": "Compare heights",
     "hits": "{n} moves",
-    "noSimilar": "No similar move",
+    "noSimilar": "No match in this sequence",
+    "practiceOption": "Practice in {beta}",
     "reading": "Reading for your height",
     "unreachable": "No reachable sequence at {h} cm"
   },

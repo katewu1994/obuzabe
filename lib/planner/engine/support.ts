@@ -5,26 +5,47 @@ import type { CostCtx } from '../cost';
 import type { Edge } from '../moveFeatures';
 import type { StateGraph } from '../stateGen';
 import { toBeta } from '../steps';
+import { EXTENSION_TARGET } from '../stability';
 import { dijkstra } from './tsEngine';
 
-/** The graph has one low-mobility pose per contact set. It cannot know
- * how far this climber can straighten both arms between adjacent moves.
- * Sample the cheapest path once, then send identical, fixed costs to
- * either engine. No new edges are admitted to the minimum difficulty band. */
-export function supportCosts(route: RouteFile, graph: StateGraph, ctx: CostCtx,
-  costs: ReadonlyMap<Edge, number>) {
-  const initial = dijkstra(graph, e => costs.get(e) ?? Infinity);
-  if (!initial) return costs;
-  const b = toBeta(route, graph, initial.path, initial.start, 0, ctx, 'support');
-  if (b.metrics.armExtension! >= 0.8) return costs;
+type Costs = ReadonlyMap<Edge, number>;
 
-  // Charge a gradual, capped effort for prolonged flexion. Skip the
-  // mounting stance, whose foot choices should remain independent.
-  const { ratios } = armExtension(route, bodyDims(graph.heightCm, graph.ape), b.steps);
-  const moves = initial.path.slice(b.entry.length - 1);
-  const penalties = new Map(moves.map((edge, i) => [edge.to,
-    ratios[i + 1].reduce((sum, r) => sum + 2 * Math.min(1, Math.max(0, (0.85 - r) / 0.16)), 0)]));
-  const adjusted = new Map<Edge, number>();
-  for (const [edge, cost] of costs) adjusted.set(edge, cost + (penalties.get(edge.to) ?? 0));
-  return adjusted;
+/** A contact set alone cannot tell how far the climber can straighten
+ * both arms between moves. Check the replacement too. Keep the best
+ * observed extension if bounded feedback cannot meet the target. */
+export function supportCosts(route: RouteFile, graph: StateGraph, ctx: CostCtx,
+  preferred: Costs, withinBand?: Costs) {
+  const dims = bodyDims(graph.heightCm, graph.ape);
+  let best = preferred, extension = -1;
+  // First try the fewest warnings. Only reconsider other paths in the
+  // same minimax band if the climber would stay bunched up throughout.
+  for (const base of [preferred, withinBand]) {
+    if (!base) break;
+    let costs = base;
+    const penalties = new Map<string, number>();
+    for (let pass = 0; pass <= 2; pass++) {
+      const result = dijkstra(graph, e => costs.get(e) ?? Infinity);
+      if (!result) break;
+      const b = toBeta(route, graph, result.path, result.start, 0, ctx, 'support');
+      const median = b.metrics.armExtension;
+      if (median >= EXTENSION_TARGET) return costs;
+      if (base === preferred && median > extension) {
+        best = costs;
+        extension = median;
+      }
+      if (pass === 2) break;
+      // Cap the cost per stance, even if two sampled paths share it.
+      // Keep mounting independent of the on-wall extension target.
+      const { ratios } = armExtension(route, dims, b.steps);
+      for (const [i, edge] of result.path.slice(b.entry.length - 1).entries()) {
+        const bend = ratios[i + 1].reduce((sum, r) =>
+          sum + 2 * Math.min(1, Math.max(0, (0.85 - r) / 0.16)), 0);
+        penalties.set(edge.to, Math.max(penalties.get(edge.to) ?? 0, bend));
+      }
+      const adjusted = new Map<Edge, number>();
+      for (const [edge, cost] of base) adjusted.set(edge, cost + (penalties.get(edge.to) ?? 0));
+      costs = adjusted;
+    }
+  }
+  return best;
 }

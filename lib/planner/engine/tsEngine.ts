@@ -2,7 +2,7 @@ import type { StateGraph } from '../stateGen';
 import type { Edge } from '../moveFeatures';
 
 /** Path extension is monotone for both nonnegative sums and bottlenecks. */
-export function dijkstra(g: StateGraph, cost: (e: Edge) => number, mode: 'sum' | 'peak' = 'sum'): { path: Edge[]; start: string } | null {
+function* settled(g: StateGraph, cost: (e: Edge) => number, mode: 'sum' | 'peak') {
   const distMap = new Map<string, number>();
   const prev = new Map<string, Edge | null>();
   const heap: [number, string][] = [];
@@ -40,22 +40,11 @@ export function dijkstra(g: StateGraph, cost: (e: Edge) => number, mode: 'sum' |
     push(0, u);
   }
   const done = new Set<string>();
-  const top = new Set(g.topUids);
   while (heap.length) {
     const [du, u] = pop();
     if (done.has(u)) continue;
     done.add(u);
-    if (top.has(u)) {
-      const path: Edge[] = [];
-      let cur: string = u;
-      for (;;) {
-        const e = prev.get(cur);
-        if (!e) break;
-        path.unshift(e);
-        cur = e.from;
-      }
-      return { path, start: cur };
-    }
+    yield { uid: u, distance: du, prev };
     for (const e of g.edges[u]) {
       const c = cost(e);
       const nd = mode === 'peak' ? Math.max(du, c) : du + c;
@@ -66,5 +55,32 @@ export function dijkstra(g: StateGraph, cost: (e: Edge) => number, mode: 'sum' |
       }
     }
   }
+}
+
+export function dijkstra(g: StateGraph, cost: (e: Edge) => number, mode: 'sum' | 'peak' = 'sum'): { path: Edge[]; start: string } | null {
+  const top = new Set(g.topUids);
+  for (const { uid, prev } of settled(g, cost, mode)) {
+    if (!top.has(uid)) continue;
+    const path: Edge[] = [];
+    let cur = uid;
+    for (let e = prev.get(cur); e; e = prev.get(cur)) {
+      path.push(e);
+      cur = e.from;
+    }
+    return { path: path.reverse(), start: cur };
+  }
   return null;
+}
+
+/** Include every tied prefix through the cheapest finish, even when
+ * zero-cost edges lead to more states after the first finish is settled. */
+export function optimalPrefixes(g: StateGraph, cost: (e: Edge) => number) {
+  const top = new Set(g.topUids), prefix = new Map<string, number>();
+  let limit = Infinity;
+  for (const { uid, distance } of settled(g, cost, 'sum')) {
+    if (distance > limit) break;
+    if (top.has(uid)) limit = distance;
+    prefix.set(uid, distance);
+  }
+  return prefix;
 }

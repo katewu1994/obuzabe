@@ -130,6 +130,8 @@ export type LimbValues = [number, number, number, number];
 
 export type Step = {
   index: number;
+  /** Estimated grip demand on the stationary hands, left then right. */
+  supportGrips?: [number, number];
   motion?: { loads: LimbValues; angles: LimbValues };
   movingLimb: Limb | null;
   from: string | null;
@@ -161,6 +163,8 @@ export type Crux = {
 };
 
 export type Beta = {
+  /** Carry the user's explicit ranking objective through motion refinement. */
+  stable?: boolean;
   /** Preserve the arm span used by the planner during replay. */
   ape?: number;
   motion?: { cost: number; improvement: number };
@@ -173,10 +177,15 @@ export type Beta = {
   steps: Step[];
   metrics: {
     crux: Crux | null;
+    /** Graph loads include setup. A move can trigger both reach and swing. */
+    peakBand: number;
+    warningCount: number;
+    demandingMoves: number[];
+    fatigue: { cost: number; peak: [number, number]; recovery: number[] };
     steps: number;
     maxReach: number;
     maxStrain: number;
-    armExtension?: number;
+    armExtension: number;
     mobNeed: number;
     matches: number;
     avoidHits: number[];
@@ -196,6 +205,7 @@ export type CandidateSummary = {
   betaId: string;
   repeat?: { index: number; hold: string };
   crux: Crux | null;
+  demandingMoves: number;
   steps: number;
   totalCost: number;
   maxReach: number;
@@ -217,7 +227,7 @@ export type AgentEvent =
   | { type: 'done'; timingMs: number; requests: number; memory?: MemoryMatch }
   | { type: 'error'; message: string; requests: number; retryAfter?: number };
 
-export type StuckReason = 'reach' | 'grip' | 'fear';
+export type StuckReason = 'reach' | 'grip' | 'fear' | 'footwork';
 export type Mobility = 'stiff' | 'normal' | 'flexible';
 export const MOBILITY_VALUE: Record<Mobility, 0.8 | 1 | 1.2> = { stiff: 0.8, normal: 1.0, flexible: 1.2 };
 
@@ -235,6 +245,7 @@ export const DEFAULT_WEIGHTS: Weights = {
 };
 
 export type Personal = {
+  experience?: import('./planner/experience').Experience;
   reachMult: Record<string, number>;
   gripMult: Partial<Record<Shape, number>>;
   fear: number;

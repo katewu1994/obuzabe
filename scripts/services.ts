@@ -7,12 +7,14 @@ import { ensureGraph, neoPlan } from '../lib/neo4j/planner';
 import { graphSimilar, seedSimilarity } from '../lib/neo4j/similarity';
 import { similar } from '../lib/planner/signature';
 import { candidates } from '../lib/planner/engine/candidates';
+import { goalWeights } from '../lib/planner/cost';
+import { summarizeExperience } from '../lib/planner/experience';
 import { agentProvider } from '../lib/server/ai';
 import { health } from '../lib/server/health';
 import { Budget, RequestError } from '../lib/server/limits';
 import { emptyMemory } from '../lib/server/memoryModel';
 import { profile, routeFor } from '../lib/server/profiles';
-import { DEFAULT_WEIGHTS } from '../lib/types';
+import { DEFAULT_WEIGHTS, type Personal } from '../lib/types';
 import { isRouteId, type RouteId } from '../lib/wall';
 
 if (existsSync('.env.local')) process.loadEnvFile('.env.local');
@@ -47,7 +49,11 @@ async function main() {
     return;
   }
   // Keep the four rehearsal profiles within the existing per-command query budget.
-  const selected = process.argv[3];
+  const args = process.argv.slice(3);
+  const personalized = command === 'parity' && args.at(-1) === '--personal';
+  if (personalized) args.pop();
+  if (args.length > 1) throw new RequestError(400, 'unknown_route');
+  const [selected] = args;
   if (selected !== undefined && !isRouteId(selected)) throw new RequestError(400, 'unknown_route');
   const routes: RouteId[] = selected ? [selected] : ['coral', 'slate'];
   if (!configured()) throw new RequestError(400, 'neo4j_not_configured');
@@ -76,12 +82,27 @@ async function main() {
     if (command === 'seed') {
       await transaction(budget, q => ensureGraph(q, route, p), 30000);
     } else {
-      const ctx = { w: DEFAULT_WEIGHTS, personal: emptyMemory().personal, avoid: {}, practice: {} };
+      const personal: Personal = emptyMemory().personal;
+      if (personalized) {
+        personal.fear = 1.5;
+        personal.gripMult = { sloper: 1.5, crimp: 1.25 };
+        personal.reachMult = { 'RH:up': 0.95 };
+        const [sample] = await candidates(route, p.graph, { w: DEFAULT_WEIGHTS, personal, avoid: {}, practice: {} }, 1);
+        const step = sample?.steps[1];
+        if (step?.signature) {
+          const shape = route.holds.find(h => h.id === step.to)!.shape;
+          personal.experience = summarizeExperience([{ reason: 'grip', moves: [{ signature: step.signature, shape }] }]);
+        }
+      }
+      const ctx = { stable: personalized, w: personalized ? goalWeights(['stable']) : DEFAULT_WEIGHTS,
+        personal, avoid: {}, practice: {} };
       const ts = await candidates(route, p.graph, ctx);
       const neo = await neoPlan(route, p, ctx, budget, 3, 1, 'rollback');
       if (!ts.length || neo.length !== ts.length || ts.some((b, i) =>
         Math.abs(b.totalCost - neo[i].totalCost) > 1e-6 || b.handSequence.join() !== neo[i].handSequence.join()
-        || JSON.stringify(b.entry) !== JSON.stringify(neo[i].entry)))
+        || JSON.stringify(b.entry) !== JSON.stringify(neo[i].entry)
+        || JSON.stringify(b.steps) !== JSON.stringify(neo[i].steps)
+        || JSON.stringify(b.metrics) !== JSON.stringify(neo[i].metrics)))
         throw new RequestError(500, 'engine_mismatch');
     }
   }

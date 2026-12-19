@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { settingsSchema, type DemoSettings } from '../contracts';
+import { parseSignature } from '../planner/signature';
 import { emptyMemory, memorySchema, type Memory } from '../server/memoryModel';
+import { LIMBS } from '../types';
 import type { Query } from './driver';
 
 export function climberId() {
@@ -25,12 +27,25 @@ export async function demoSettings(q: Query, cid: string, patch?: Partial<DemoSe
   });
 }
 
+type Experience = 'ATTEMPTED' | 'COMPLETED';
+
+// Legacy events and unconfirmed sends have no sequence. Omit the key, as in
+// local JSON. STUCK_ON still identifies the one failed step in an attempt.
+function eventProjection(rel: Experience) {
+  const fields = '.id,.at,.heightCm,.routeId,' + (rel === 'ATTEMPTED'
+    ? 'reason:r.reason,step:r.step,holdId:r.holdId,signature:s.key' : '.shapes');
+  return `CASE WHEN n.ape IS NULL THEN n {${fields}}
+    ELSE n {${fields}, sequence:n {.ape,.mobility,
+      moves:[(n)-[e:${rel}]->(t:MoveSignature) |
+        e {.step,.holdId,.shape,from:e.fromUid,to:e.toUid,signature:t.key}]}} END`;
+}
+
 export async function readMemory(q: Query, cid: string) {
   const [row] = await q(`
     MATCH (c:Climber {id: $cid})
-    RETURN [(c)-[:HAS_ATTEMPT]->(a:Attempt)-[r:STUCK_ON]->(s:MoveSignature) |
-              a {.id,.at,.heightCm,.routeId,reason:r.reason,step:r.step,holdId:r.holdId,signature:s.key}] AS attempts,
-           [(c)-[:HAS_SEND]->(b:Send) | b {.id,.at,.heightCm,.routeId,.shapes}] AS sends,
+    RETURN [(c)-[:HAS_ATTEMPT]->(n:Attempt)-[r:STUCK_ON]->(s:MoveSignature) |
+              ${eventProjection('ATTEMPTED')}] AS attempts,
+           [(c)-[:HAS_SEND]->(n:Send) | ${eventProjection('COMPLETED')}] AS sends,
            [(c)-[p:PREFERS]->(s:MoveSignature) | [s.key,p.mode]] AS prefs,
            [(c)-[g:GRIP_SKILL]->(h:HoldShape) | [h.name,g.mult]] AS grip,
            [(c)-[r:REACH_SKILL]->(k:ReachKey) | [k.key,r.mult]] AS reach,
@@ -41,8 +56,35 @@ export async function readMemory(q: Query, cid: string) {
     personal: { gripMult: Object.fromEntries(row.get('grip')), reachMult: Object.fromEntries(row.get('reach')),
       fear: row.get('fear'), mobility: row.get('mobility') },
   });
-  state.attempts.sort((a, b) => a.at.localeCompare(b.at));
+  // Cypher does not guarantee the order of either relationship traversal.
+  for (const events of [state.attempts, state.sends]) {
+    events.sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
+    for (const event of events) event.sequence?.moves.sort((a, b) => a.step - b.step);
+  }
   return state;
+}
+
+// Retain the original state IDs even if a profile is later rebuilt. Expose
+// the three fixed contacts directly, preserving which limb held each one.
+function eventParams({ sequence, ...event }: Memory['attempts'][number] | Memory['sends'][number]) {
+  if (!sequence) return event;
+  const moves = sequence.moves.map(({ signature, step, from, to, holdId, shape }) => {
+    const { limb, dir } = parseSignature(signature);
+    const contacts = from.split('|').slice(1);
+    const support = LIMBS.flatMap((l, i) => l === limb ? [] : [l + ':' + contacts[i]]);
+    return { signature, step, props: { fromUid: from, toUid: to, holdId, shape, limb, direction: dir,
+      fromHold: contacts[LIMBS.indexOf(limb)], support } };
+  });
+  return { ...event, sequence: { ...sequence, moves } };
+}
+
+// At most 128 ordered edges per verified event, in the same write as the
+// parent. Repeated signatures at different steps must retain separate edges.
+function writeSequence(rel: Experience) {
+  return `FOREACH (m IN coalesce(a.sequence.moves, []) |
+    MERGE (t:MoveSignature {key:m.signature})
+    MERGE (n)-[e:${rel} {step:toInteger(m.step)}]->(t)
+    SET e += m.props)`;
 }
 
 export async function writeMemory(q: Query, cid: string, state: Memory, reset: boolean,
@@ -69,13 +111,20 @@ export async function writeMemory(q: Query, cid: string, state: Memory, reset: b
     FOREACH (a IN $attempts |
       MERGE (sig:MoveSignature {key:a.signature})
       MERGE (r:Route {id:a.routeId})
-      CREATE (c)-[:HAS_ATTEMPT]->(n:Attempt {id:a.id, at:a.at, routeId:a.routeId, heightCm:a.heightCm})
-      CREATE (n)-[:ON]->(r)
-      CREATE (n)-[:STUCK_ON {reason:a.reason,step:a.step,holdId:a.holdId}]->(sig))
-    FOREACH (b IN $sends |
-      MERGE (r:Route {id:b.routeId})
-      CREATE (c)-[:HAS_SEND]->(n:Send {id:b.id,at:b.at,routeId:b.routeId,heightCm:b.heightCm,shapes:b.shapes})
-      CREATE (n)-[:ON]->(r))
+      MERGE (c)-[:HAS_ATTEMPT]->(n:Attempt {id:a.id})
+      SET n.at=a.at, n.routeId=a.routeId, n.heightCm=toInteger(a.heightCm),
+          n.ape=a.sequence.ape, n.mobility=a.sequence.mobility
+      MERGE (n)-[:ON]->(r)
+      MERGE (n)-[f:STUCK_ON]->(sig)
+      SET f.reason=a.reason, f.step=toInteger(a.step), f.holdId=a.holdId
+      ${writeSequence('ATTEMPTED')})
+    FOREACH (a IN $sends |
+      MERGE (r:Route {id:a.routeId})
+      MERGE (c)-[:HAS_SEND]->(n:Send {id:a.id})
+      SET n.at=a.at, n.routeId=a.routeId, n.heightCm=toInteger(a.heightCm), n.shapes=a.shapes,
+          n.ape=a.sequence.ape, n.mobility=a.sequence.mobility
+      MERGE (n)-[:ON]->(r)
+      ${writeSequence('COMPLETED')})
     FOREACH (key IN keys($prefs) |
       MERGE (sig:MoveSignature {key:key})
       MERGE (c)-[p:PREFERS]->(sig) SET p.mode=$prefs[key])
@@ -86,7 +135,7 @@ export async function writeMemory(q: Query, cid: string, state: Memory, reset: b
       MERGE (k:ReachKey {key:key})
       MERGE (c)-[r:REACH_SKILL]->(k) SET r.mult=$reachMult[key])`, {
     cid, prefs: state.prefs, ...state.personal,
-    attempts: reset ? state.attempts : state.attempts.filter(a => !previousIds.has(a.id)),
-    sends: state.sends.slice(reset ? 0 : oldSends),
+    attempts: (reset ? state.attempts : state.attempts.filter(a => !previousIds.has(a.id))).map(eventParams),
+    sends: state.sends.slice(reset ? 0 : oldSends).map(eventParams),
   });
 }

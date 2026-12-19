@@ -45,11 +45,13 @@ export function CandidateTabs({ items, active, onPick }: { items: CandidateSumma
         <div className={styles.candidateGuide}>
           {recommended >= 0 && <strong>{t('stabilityPick', { beta: LETTER[recommended] })}</strong>}
           {crux && (
-            <span aria-live="polite">
+            <span aria-live="polite" aria-atomic="true">
               {crux.index > 0
                 ? t('cruxMove', { beta: LETTER[selected], n: crux.index })
                 : t('cruxEntry', { beta: LETTER[selected] })}
               {' · '}{t(`cruxFactor.${crux.factor}`)}
+              <br />
+              {t('demandingMoves', { count: items[selected].demandingMoves })}
             </span>
           )}
         </div>

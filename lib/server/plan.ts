@@ -10,10 +10,12 @@ import type { Profile } from './profiles';
 export type Emit = (event: AgentEvent) => void;
 export function planner(engine: Beta['engine'], budget: Budget, emit: Emit) {
   let service = process.env.PYTHON_API_URL?.trim() || process.env.MOTION_SERVICE_URL?.trim();
-  let feedback: CostCtx['motionPenalties'];
+  let checked: { graph: Profile['graph']; feedback: CostCtx['motionPenalties'] } | undefined;
   return async (route: RouteFile, profile: Profile, ctx: CostCtx, k = 3, round = 1) => {
     budget.signal.throwIfAborted();
-    const search = round > 1 && feedback ? { ...ctx, motionPenalties: feedback } : ctx;
+    // Height comparison reuses the planner for independent first searches.
+    if (round === 1 || checked?.graph !== profile.graph) checked = undefined;
+    const search = checked?.feedback ? { ...ctx, motionPenalties: checked.feedback } : ctx;
     let seeds: Beta[] | undefined;
     if (engine === 'neo4j') {
       if (configured()) {
@@ -29,17 +31,20 @@ export function planner(engine: Beta['engine'], budget: Budget, emit: Emit) {
       }
     }
     seeds ??= await candidates(route, profile.graph, search, k, undefined, round);
-    if (!service || !seeds.length) return seeds;
+    // Once the solver has answered, graph-only replacements could revive
+    // a rejected path. An empty revision keeps the reader's verified batch.
+    const fallback = checked ? [] : seeds;
+    if (!service || !seeds.length) return fallback;
     // Release any graph transaction before waiting for the numerical solver.
     try {
       const solved = await refineMotion(service, route, profile.graph, seeds, ctx.personal.mobility, budget);
-      feedback = solved.length ? motionFeedback(profile.graph, solved[0]) : undefined;
+      checked = { graph: profile.graph, feedback: solved.length ? motionFeedback(profile.graph, solved[0]) : undefined };
       return solved;
     } catch (err) {
       budget.signal.throwIfAborted();
       service = undefined; // one failure per request, including reflection and comparison
       emit({ type: 'fallback', scope: 'motion', reason: err instanceof RequestError ? err.message : 'motion_unavailable' });
-      return seeds;
+      return fallback;
     }
   };
 }

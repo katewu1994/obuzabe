@@ -3,6 +3,8 @@ import { bodyDims } from '../body/anthropometry';
 import { armExtension } from '../body/extension';
 import { stateUid, type StateGraph } from '../planner/stateGen';
 import type { Edge } from '../planner/moveFeatures';
+import { comparePlans } from '../planner/stability';
+import { fatigue } from '../planner/fatigue';
 import { LIMBS, type Beta, type Pose, type RouteFile, type Step, type Vec } from '../types';
 import { readBytes } from './http';
 import { backoff, type Budget } from './limits';
@@ -146,7 +148,11 @@ export async function refineMotion(base: string, route: RouteFile, graph: StateG
     if (!item) return [];
     const b = applySolution(betas[i], item);
     b.metrics.armExtension = armExtension(route, dims, b.steps).median;
+    const path = moves(b);
+    const effort = fatigue(path, armExtension(route, dims, path).ratios);
+    b.totalCost += effort.cost - b.metrics.fatigue.cost;
+    b.metrics.fatigue = effort;
     return [b];
   });
-  return solved.sort((a, b) => a.totalCost - b.totalCost || a.metrics.steps - b.metrics.steps);
+  return solved.sort(comparePlans);
 }

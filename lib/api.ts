@@ -1,8 +1,9 @@
 import { publicDemo, runSample } from './publicDemo/client';
 import { WALL } from './wall';
 import type { z } from 'zod';
-import type { AgentRequest, DemoSettings, Health, MarkerProvider, MarkerResult, MemorySnapshot, stuckSchema, VisionResult } from './contracts';
-import type { AgentEvent, Beta, Shape } from './types';
+import type { AgentRequest, ContactTrace, DemoSettings, Health, MarkerProvider, MarkerResult, MemorySnapshot, stuckRequest, VisionResult } from './contracts';
+import { LIMBS, type AgentEvent, type Beta, type Mobility, type Shape } from './types';
+import { stateUid } from './planner/stateGen';
 import type { SharedSplit } from './planner/compare';
 import type { RouteId } from './wall';
 
@@ -69,10 +70,18 @@ export function planCompare(routeId: RouteId, h1: number, h2: number, ape = 1, s
   return json<CompareResult>('compare', { routeId, h1, h2, ape }, signal);
 }
 
-export const postStuck = (input: z.infer<typeof stuckSchema>) => json<{ id: string; times: number }>('stuck', input);
+export function contactTrace(beta: Beta, mobility: Mobility, end = beta.metrics.steps): ContactTrace {
+  const ape = beta.ape ?? 1;
+  const profile = `${beta.routeId}:${beta.heightCm}:${ape.toFixed(2)}`;
+  const states = [...beta.entry, ...beta.steps.slice(1, end + 1)]
+    .map(s => stateUid(profile, LIMBS.map(l => s.after.holds[l])));
+  return { ape, mobility, states };
+}
+
+export const postStuck = (input: z.infer<typeof stuckRequest>) => json<{ id: string; times: number }>('stuck', input);
 export const postPreference = (signature: string, mode: 'avoid' | 'practice') => json('preference', { signature, mode });
-export const postSent = (routeId: string, heightCm: number, shapes: Shape[]) =>
-  json('sent', { routeId, heightCm, shapes: [...new Set(shapes)] });
+export const postSent = (routeId: string, heightCm: number, shapes: Shape[], trace?: ContactTrace) =>
+  json('sent', { routeId, heightCm, shapes: [...new Set(shapes)], trace });
 
 export const admin = {
   undoStuck: (id: string) => json<MemorySnapshot>('admin', { action: 'undoStuck', id }),

@@ -56,7 +56,7 @@ it('charges both foot placements in search and scoring, allowing a direct mount 
   const [b] = await candidates(coral, graph, ctx, 1);
   const path = plan!.path;
   expect(path.filter(e => e.fromHold === null)).toHaveLength(2);
-  expect(b.totalCost).toBeCloseTo(path.reduce((total, e) => total + edgeCost(e, ctx), 0), 8);
+  expect(b.totalCost).toBeCloseTo(path.reduce((total, e) => total + edgeCost(e, ctx), 0) + b.metrics.fatigue.cost, 8);
   const direct = { ...ctx, w: { ...ctx.w, highFoot: 0 } };
   const [alternative] = await candidates(coral, graph, direct, 1);
   expect(alternative.entry.slice(1).map(s => s.to)).toEqual(['C02', 'C03']);

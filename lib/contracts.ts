@@ -20,13 +20,32 @@ export const agentSchema = z.strictObject({
 });
 export type AgentRequest = z.output<typeof agentSchema>;
 export const compareSchema = z.strictObject({ routeId, h1: height, h2: height, ape });
-export const stuckSchema = z.strictObject({
+// The reader supplies only the contact path. The server derives evidence
+// from the current graph, including the actual signature and support.
+const trace = z.strictObject({
+  ape, mobility,
+  states: z.array(z.string().min(1).max(192)).min(4).max(129),
+});
+export type ContactTrace = z.infer<typeof trace>;
+const sequence = z.strictObject({
+  ape: z.number().min(.9).max(1.1), mobility: z.union([z.literal(.8), z.literal(1), z.literal(1.2)]),
+  moves: z.array(z.strictObject({
+    signature, step: z.int().positive().max(128), holdId: z.string().min(1).max(64), shape: ShapeSchema,
+    from: z.string().min(1).max(192), to: z.string().min(1).max(192),
+  })).min(1).max(128),
+});
+export type Sequence = z.infer<typeof sequence>;
+const stuck = z.strictObject({
   routeId, heightCm: height, step: z.int().positive().max(20000), signature,
-  holdId: z.string().min(1).max(64), reason: z.enum(['reach', 'grip', 'fear']),
+  holdId: z.string().min(1).max(64), reason: z.enum(['reach', 'grip', 'fear', 'footwork']),
 });
-export const sentSchema = z.strictObject({
-  routeId, heightCm: height, shapes: z.array(ShapeSchema).min(1).max(ShapeSchema.options.length),
+const sent = z.strictObject({
+  routeId, heightCm: height, shapes: z.array(ShapeSchema).max(ShapeSchema.options.length),
 });
+export const stuckRequest = stuck.extend({ trace: trace.optional() });
+export const sentRequest = sent.extend({ trace: trace.optional() });
+export const stuckSchema = stuck.extend({ sequence: sequence.optional() });
+export const sentSchema = sent.extend({ sequence: sequence.optional() });
 export const settingsSchema = z.strictObject({
   engine: z.enum(['neo4j', 'ts']), agentMode: z.enum(['llm', 'local']),
 });

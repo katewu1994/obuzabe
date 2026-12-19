@@ -16,13 +16,13 @@ import { profile, routeFor } from '../server/profiles';
 import { MOBILITY_VALUE, type Beta, type ToolSource, type Weights } from '../types';
 import { coachNote } from './coach';
 import { nebius } from './model';
-import { boundedWeights, canRecommend, label, reflection, type schemas, validFinal, type Tool } from './policy';
+import { boundedWeights, canRecommend, label, reflection, reviewedCandidates, type schemas, validFinal, type Tool } from './policy';
 
 type Text = { ja: string; en: string };
 const summary = (b: Beta, i: number) => ({
   betaId: b.betaId, steps: b.metrics.steps, totalCost: b.totalCost, maxReach: b.metrics.maxReach,
   matches: b.metrics.matches, avoidHits: b.metrics.avoidHits.length, practiceHits: b.metrics.practiceHits.length,
-  recommended: i === 0, crux: b.metrics.crux,
+  recommended: i === 0, crux: b.metrics.crux, demandingMoves: b.metrics.demandingMoves.length,
 });
 const coachKey = (sig: string) => {
   const { limb, dir } = parseSignature(sig);
@@ -36,6 +36,8 @@ function observation(b: Beta, i: number) {
   return {
     betaId: label(i), steps: m.steps, cost: +b.totalCost.toFixed(2), maxReach: +m.maxReach.toFixed(3),
     maxStrain: +m.maxStrain.toFixed(3), swingMoves: m.barnDoorSteps.length, lockMoves: m.lockOffSteps.length,
+    demandingMoves: m.demandingMoves.length, reachAndSwingWarnings: m.warningCount,
+    repeatedArmEffort: +m.fatigue.cost.toFixed(2),
     matches: m.matches, avoidHits: m.avoidHits.length, practiceHits: m.practiceHits.length,
   };
 }
@@ -130,7 +132,7 @@ export async function runAgent(req: AgentRequest, budget: Budget, emit: Emit, st
       ja: `類似パターン ${Object.keys(moves).length} 件`, en: `${Object.keys(moves).length} similar patterns`,
     })) : {};
   const avoid = choice?.mode === 'avoid' ? table : {};
-  let practice = choice?.mode === 'practice' ? table : {};
+  const practice = choice?.mode === 'practice' ? table : {};
 
   // Optional mode avoids paid calls until a pending cross-route choice is
   // resolved. Required mode uses the same sanitized inputs even in this pass.
@@ -156,11 +158,12 @@ export async function runAgent(req: AgentRequest, budget: Budget, emit: Emit, st
       en: 'Review the difficult moves and search again.',
     } });
     call('plan_betas', 'server', { weights, round });
-    const ctx: CostCtx = { w: weights, avoid, practice, personal: { ...mem.personal, mobility } };
-    const batch = await plan(route, p, ctx, 3, round);
+    const ctx: CostCtx = { w: weights, stable: req.goals.includes('stable'), avoid, practice, personal: { ...mem.personal, mobility } };
+    const results = await plan(route, p, ctx, 3, round);
+    const batch = betas.length ? reviewedCandidates(betas[0], results, betas) : results;
     const best = batch[0];
-    const source = best?.engine === 'neo4j' ? 'neo4j' : 'local';
-    if (betas.length && (!best || (config && !defer && !canRecommend(best, betas[0])))) {
+    const source = results[0]?.engine === 'neo4j' ? 'neo4j' : 'local';
+    if (betas.length && !best) {
       result('plan_betas', source, { ja: '初回の安全な候補を維持', en: 'Keep the safer first search.' });
       break;
     }
@@ -171,7 +174,7 @@ export async function runAgent(req: AgentRequest, budget: Budget, emit: Emit, st
     }
     betas = batch;
     lastContext = ctx;
-    const { hints, adjusted } = reflection(best, req, weights);
+    const { hints, adjusted } = reflection(best, req, weights, batch);
     const reach = best.metrics.maxReach.toFixed(2);
     result('plan_betas', source, {
       ja: `候補 ${betas.length} · ${best.metrics.steps} 手 · 最大リーチ ${reach}`,
@@ -190,7 +193,6 @@ export async function runAgent(req: AgentRequest, budget: Budget, emit: Emit, st
       if (!review.replan) break;
       weights = next;
     } else weights = adjusted;
-    if (!best.metrics.practiceHits.length) practice = {};
   }
 
   if (betas.length > 1) {

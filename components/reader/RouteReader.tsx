@@ -1,12 +1,12 @@
 'use client';
 
 import { publicDemo } from '@/lib/publicDemo/client';
-import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState, useTransition, type SubmitEvent } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { Check, Dumbbell, GitCompareArrows, Hand, PartyPopper, Route as RouteIcon, SlidersHorizontal, Undo2 } from 'lucide-react';
 import { Link, useRouter } from '@/i18n/navigation';
-import { admin, postPreference, postSent, postStuck, type AgentRequest } from '@/lib/api';
+import { admin, contactTrace, postPreference, postSent, postStuck, type AgentRequest } from '@/lib/api';
 import { bodyDims } from '@/lib/body/anthropometry';
 import { moveShort, sigLabel } from '@/lib/labels';
 import { GOALS, type Goal, type Mobility, type StuckReason } from '@/lib/types';
@@ -77,6 +77,7 @@ function Reading({ req }: { req: AgentRequest }) {
   const [choosing, startChoice] = useTransition();
   const [memoryFailed, setMemoryFailed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const confirmationId = useId();
   const [saved, setSaved] = useState<{ id: string; times: number; hold: string } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const run = useAgentRun(req, attempt);
@@ -87,6 +88,7 @@ function Reading({ req }: { req: AgentRequest }) {
   const promptOpen = !!matches?.length;
   const [betaId, setBetaId] = useState<string | null>(null);
   const beta = run.betas.find((b) => b.betaId === betaId) ?? run.betas[0] ?? null;
+  const practiceOption = run.betas.findIndex(b => b.metrics.practiceHits.length > 0);
   const repeat = run.candidates.find(c => c.repeat);
   const [replaying, setReplaying] = useState(false);
 
@@ -112,7 +114,7 @@ function Reading({ req }: { req: AgentRequest }) {
     if (promptOpen) return;
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
-      if (target.closest('input,textarea,[role=dialog]') || (e.key === ' ' && target.closest('button'))) return;
+      if (target.closest('input,textarea,dialog,[role=dialog]') || (e.key === ' ' && target.closest('button'))) return;
       if (e.key === 'ArrowRight') pb.next();
       else if (e.key === 'ArrowLeft') pb.prev();
       else if (e.key === ' ') {
@@ -137,17 +139,18 @@ function Reading({ req }: { req: AgentRequest }) {
 
   const onStuck = useCallback(
     async (reason: StuckReason) => {
-      if (saving || !st?.signature || st.index <= 0 || !st.movingLimb || !stHold) return;
+      if (saving || !beta || !st?.signature || st.index <= 0 || !st.movingLimb || !stHold) return;
       setSaving(true);
       setStuckOpen(false);
       pb.pause();
       try {
-        const { id, times } = await postStuck({ routeId, heightCm, step: st.index, signature: st.signature, holdId: stHold.id, reason });
+        const { id, times } = await postStuck({ routeId, heightCm, step: st.index, signature: st.signature,
+          holdId: stHold.id, reason, trace: contactTrace(beta, mobility, st.index) });
         setSaved({ id, times, hold: stHold.id });
       } catch { setToast({ text: t('common.requestError'), kind: 'ok' }); }
       finally { setSaving(false); }
     },
-    [st, stHold, routeId, heightCm, pb, t, saving],
+    [beta, st, stHold, routeId, heightCm, mobility, pb, t, saving],
   );
 
   const undoStuck = async () => {
@@ -161,13 +164,16 @@ function Reading({ req }: { req: AgentRequest }) {
     finally { setSaving(false); }
   };
 
-  const onSent = async () => {
+  const onSent = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
     if (!beta || saving) return;
+    const form = event.currentTarget;
+    const confirmed = new FormData(form).has('followed');
     setSaving(true);
-    const shapes = beta.steps.flatMap((s) => (s.to ? [route.holds.find((h) => h.id === s.to)!.shape] : []));
     try {
-      await postSent(routeId, heightCm, shapes);
-      setToast({ text: t('beta.sentToast'), kind: 'party' });
+      await postSent(routeId, heightCm, [], confirmed ? contactTrace(beta, mobility) : undefined);
+      form.reset();
+      setToast({ text: t(confirmed ? 'beta.learnedToast' : 'beta.sentToast'), kind: 'party' });
     } catch { setToast({ text: t('common.requestError'), kind: 'ok' }); }
     finally { setSaving(false); }
   };
@@ -227,7 +233,9 @@ function Reading({ req }: { req: AgentRequest }) {
                         {choice.mode === 'practice'
                           ? beta.metrics.practiceHits.length
                             ? t('reader.hits', { n: beta.metrics.practiceHits.length })
-                            : t('reader.noSimilar')
+                            : practiceOption >= 0
+                              ? t('reader.practiceOption', { beta: String.fromCharCode(65 + practiceOption) })
+                              : t('reader.noSimilar')
                           : t('reader.hits', { n: beta.metrics.avoidHits.length })}
                       </b>
                     )}
@@ -296,7 +304,7 @@ function Reading({ req }: { req: AgentRequest }) {
               </div>
             )}
           </section>
-          {!publicDemo && <div className={styles.actions}>
+          {!publicDemo && <form action="/api/sent" method="post" onSubmit={onSent} className={styles.actions}>
             {saved && (
               <div className={styles.savedAttempt}>
                 <span role="status">{t('stuck.saved', { hold: saved.hold, times: saved.times })}</span>
@@ -305,13 +313,17 @@ function Reading({ req }: { req: AgentRequest }) {
                 </button>
               </div>
             )}
+            {beta && <label key={beta.betaId} className={styles.confirmSend} htmlFor={confirmationId}>
+              <input id={confirmationId} type="checkbox" name="followed" disabled={saving} autoComplete="off" />
+              {t('beta.followed', { beta: String.fromCharCode(65 + run.betas.indexOf(beta)) })}
+            </label>}
             <button type="button" className={`${ui.btn} ${ui.btnDanger}`} disabled={saving || pb.step <= 0 || !st?.movingLimb} onClick={() => { pb.pause(); setStuckOpen(true); }}>
               <Hand size={17} /> {t('stuck.button')}
             </button>
-            <button type="button" className={`${ui.btn} ${ui.btnLime}`} disabled={saving || !beta} onClick={onSent}>
+            <button type="submit" className={`${ui.btn} ${ui.btnLime}`} disabled={saving || !beta}>
               <PartyPopper size={17} /> {t('beta.sent')}
             </button>
-          </div>}
+          </form>}
         </aside>
       </main>
       <FooterNote />

@@ -17,6 +17,7 @@ if configured. Use a read-only account for the presentation.
 1. [Coral history](01-history.cypher) shows recorded attempts and the associated movement signatures.
 2. [Slate recommendation](02-recommendation.cypher) follows the ordered state IDs from the reader's final selection. Steps through zero are the approach from the mat. The displayed graph represents contact changes. Hip coordinates on those nodes precede any numerical refinement.
 3. [Cross-route matches](03-cross-route.cypher) joins the numbered Slate moves to the Coral history by exact signature or a single outgoing similarity link. An exact match has weight 1. Similar moves have weight 0.5. Only the strongest matching history group is used by the reader. This query shows all matching groups.
+4. [Climbing experience](04-experience.cypher) shows the latest eight recorded sequences with body settings and fixed support contacts. Select the checkbox before saving a send to record the selected sequence. A stuck report marks the last attempted step as failed and earlier steps as the approach. A plain send records completion only.
 
 The reader keeps one latest successful snapshot per climber, profile and mode.
 Change `'baseline'` to `'avoid'` or `'practice'` after running those choices.
@@ -27,4 +28,9 @@ climber's snapshots. Reseeding a changed profile hides older versions.
 
 The planner reuses `MOVE.cost` for search and diversity penalties. Re-running
 Dijkstra against those temporary values can return a different candidate.
-Use the snapshot for playback order and total cost.
+Use the snapshot for playback order, cost and [stability metrics](../planning.md).
+Query 2 marks demanding moves including setup. The peak band, warning count
+and median arm extension apply to the whole saved sequence. A single move
+can contribute two warnings and appears only once in the demanding move list.
+The fatigue cost estimates repeated arm effort. Peak loads are ordered left
+then right. Recovery marks a drop in estimated load at a supported stance.

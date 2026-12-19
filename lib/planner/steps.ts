@@ -6,8 +6,9 @@ import type { Beta, Pose, RouteFile, Step } from '../types';
 import { contactPoints, type StateGraph, type StateNode } from './stateGen';
 import type { Edge } from './moveFeatures';
 import type { CostCtx } from './cost';
-import { stability } from './stability';
+import { demanding, stability } from './stability';
 import { matchWeight } from './signature';
+import { fatigue } from './fatigue';
 
 export function toBeta(route: RouteFile, g: StateGraph, path: Edge[], startUid: string, total: number, ctx: CostCtx, betaId: string): Beta {
   const d = bodyDims(g.heightCm, g.ape);
@@ -105,8 +106,15 @@ export function toBeta(route: RouteFile, g: StateGraph, path: Edge[], startUid: 
   const steps = [ready, ...moves];
   // Keep progress cues tied to physical demands, independent of practice
   // discounts, avoidance penalties and alternative-path generation.
-  const demands = path.map((edge, i) => ({ step: timeline[i + 1], ...stability(edge, ctx.personal) }))
-    .sort((a, b) => b.band - a.band || b.peak - a.peak || b.exposure - a.exposure);
+  const demands = path.map((edge, i) => ({ step: timeline[i + 1], ...stability(edge, ctx.personal) }));
+  demands.forEach(({ step, supports }, i) => {
+    const { li } = path[i];
+    step.supportGrips = [li === 0 ? 0 : supports[0], li === 1 ? 0 : supports.at(-1)!];
+  });
+  const effort = fatigue(timeline.slice(1), armExtension(route, d, timeline.slice(1)).ratios);
+  const demandingMoves = demands.filter(d => demanding(d, d.step.strain))
+    .map(d => d.step.index);
+  demands.sort((a, b) => b.band - a.band || b.peak - a.peak || b.exposure - a.exposure);
   const hardest = demands[0];
   for (const { step } of demands.filter(x => x.step.index > 0).slice(0, 3)) step.isKey = true;
   let streak = 0, best = 0;
@@ -116,15 +124,20 @@ export function toBeta(route: RouteFile, g: StateGraph, path: Edge[], startUid: 
   }
   return {
     betaId,
+    stable: ctx.stable,
     routeId: route.id,
     heightCm: g.heightCm,
     ape: g.ape,
     entry,
     steps,
-    totalCost: total,
+    totalCost: total + effort.cost,
     handSequence: path.flatMap((e) => (e.handKey ? [e.handKey] : [])),
     metrics: {
       crux: { index: hardest.step.index, factor: hardest.factor },
+      peakBand: hardest.band,
+      warningCount: demands.reduce((sum, d) => sum + d.warnings, 0),
+      demandingMoves,
+      fatigue: effort,
       steps: moves.length,
       maxReach: Math.max(0, ...timeline.slice(1).map(s => s.reachRatio)),
       maxStrain: Math.max(...timeline.map(s => s.strain)),

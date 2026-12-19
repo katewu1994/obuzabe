@@ -21,6 +21,25 @@ it('reads and compares sample routes offline with neutral history', async () => 
   expect(fetch).not.toHaveBeenCalled();
 });
 
+it('keeps the steadier recommendation ahead of a shorter, cheaper replan and counts setup once', async () => {
+  const result = await readSample(agentSchema.parse({ routeId: 'slate', heightCm: 162, goals: ['stable'] }));
+  const { betas, items } = result.find(event => event.type === 'candidates')!;
+  const first = items[0];
+  expect(first.recommended).toBe(true);
+  expect(items.some(item => item.steps < first.steps && item.totalCost < first.totalCost
+    && item.demandingMoves > first.demandingMoves)).toBe(true);
+  for (const [i, { metrics, entry, steps }] of betas.entries()) {
+    expect(metrics.demandingMoves.some(n => n <= 0)).toBe(true);
+    expect(new Set(metrics.demandingMoves).size).toBe(items[i].demandingMoves);
+    expect(items[i].demandingMoves).toBe(metrics.demandingMoves.length);
+    const moves = [...entry.slice(1), ...steps.slice(1)];
+    const reaches = moves.filter(s => s.reachRatio > 0.92);
+    expect(reaches).toHaveLength(1);
+    expect(metrics.warningCount).toBe(1);
+    expect(metrics.demandingMoves).toContain(reaches[0].index);
+  }
+});
+
 it('serves only the cached sample and denies private operations before transport', async () => {
   vi.stubEnv('NEXT_PUBLIC_STATIC_DEMO', '1');
   vi.resetModules();

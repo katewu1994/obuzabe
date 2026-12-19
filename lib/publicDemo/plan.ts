@@ -1,5 +1,5 @@
 import { coachNote } from '../agent/coach';
-import { reflection } from '../agent/policy';
+import { reflection, reviewedCandidates } from '../agent/policy';
 import type { AgentRequest } from '../contracts';
 import { comparisonResult } from '../planner/compare';
 import { goalWeights } from '../planner/cost';
@@ -17,17 +17,17 @@ export async function readSample(req: AgentRequest): Promise<AgentEvent[]> {
   const route = ROUTES[req.routeId];
   const graph = generateGraph(route, req.heightCm, req.ape);
   const mobility = MOBILITY_VALUE[req.mobility];
-  const ctx = { w: goalWeights(req.goals), avoid: {}, practice: {}, personal: { ...neutral, mobility } };
+  const ctx = { w: goalWeights(req.goals), stable: req.goals.includes('stable'), avoid: {}, practice: {}, personal: { ...neutral, mobility } };
   let betas = await candidates(route, graph, ctx);
   if (!betas.length) return [{ type: 'error', message: 'unreachable', requests: 0 }];
   const { hints, adjusted } = reflection(betas[0], req, ctx.w);
   if (hints.length) {
-    const revised = await candidates(route, graph, { ...ctx, w: adjusted }, 3, undefined, 2);
+    const revised = reviewedCandidates(betas[0], await candidates(route, graph, { ...ctx, w: adjusted }, 3, undefined, 2));
     if (revised.length) betas = revised;
   }
   const items = betas.map(({ betaId, metrics: m, totalCost }, i) => ({
     betaId, totalCost, steps: m.steps, crux: m.crux, maxReach: m.maxReach, matches: m.matches,
-    avoidHits: 0, practiceHits: 0, recommended: i === 0,
+    avoidHits: 0, practiceHits: 0, recommended: i === 0, demandingMoves: m.demandingMoves.length,
   }));
   const events: AgentEvent[] = [{ type: 'candidates', items, betas }];
   for (const beta of betas) {
