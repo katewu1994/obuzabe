@@ -28,9 +28,15 @@ export async function saveRecommendation(budget: Budget, { graph, version }: Pro
       MERGE (c:Climber {id:$cid})
       MERGE (c)-[r:RECOMMENDED {mode:$mode}]->(p)
       SET r.version=$version, r.betaId=$betaId, r.stateIds=$ids, r.prep=$prep,
-          r.totalCost=$cost, r.updatedAt=datetime()
+          r.totalCost=$cost, r.peakBand=$peakBand, r.warningCount=$warningCount,
+          r.demandingMoves=$demandingMoves, r.armExtension=$armExtension, r.updatedAt=datetime(),
+          r.stable=$stable, r.fatigueCost=$fatigueCost, r.peakArmLoads=$peakArmLoads, r.recoverySteps=$recoverySteps
       RETURN size(r.stateIds) AS saved`, {
       cid, pid, mode, version, betaId: beta.betaId, ids, prep: beta.entry.length - 1, cost: beta.totalCost,
+      peakBand: beta.metrics.peakBand, warningCount: beta.metrics.warningCount,
+      demandingMoves: beta.metrics.demandingMoves, armExtension: beta.metrics.armExtension,
+      stable: !!beta.stable, fatigueCost: beta.metrics.fatigue.cost,
+      peakArmLoads: beta.metrics.fatigue.peak, recoverySteps: beta.metrics.fatigue.recovery,
     });
     if (row?.get('saved') !== ids.length) throw new RequestError(503, 'recommendation_not_saved');
   }, timeout);
@@ -50,8 +56,9 @@ export async function ensureGraph(q: Query, route: RouteFile, { graph: g, versio
       groundLX: typeof left === 'number' ? null : left.x, groundRX: typeof right === 'number' ? null : right.x,
       hipX: n.hip.x, hipY: n.hip.y, hipZ: n.hipZ, mobNeed: n.mobNeed, strain: n.strain };
   });
-  const moves = Object.values(g.edges).flat().map(({ from, to, fromHold, toHold, tHip, ...features }) => ({
+  const moves = Object.values(g.edges).flat().map(({ from, to, fromHold, toHold, tHip, supportGrips, ...features }) => ({
     from, to, props: { ...features, fromHold: fromHold === null ? null : route.holds[fromHold].id, toHold: route.holds[toHold].id,
+      supportShapes: supportGrips.map(s => s.shape), supportCosts: supportGrips.map(s => s.cost),
       tHipX: tHip.x, tHipY: tHip.y, uid: moveUid(from, to) },
   }));
   await q(`MATCH (p:Profile:Obuzabe {id:$pid})

@@ -18,8 +18,9 @@ Preserve the user's preference. The planner alone checks feasibility.`,
 Decide whether one more search would help. If so set replan true and raise relevant weights
 between current and suggested values. Otherwise set replan false with empty weights.
 Do not change the user's preference or invent moves.`,
-  finalize: `Choose the best eligible candidate for this beginner's goals. Compare reach, strain, swing, steps,
-preference hits and total cost. Use A to break ties. Explain your choice in the summary.
+  finalize: `Choose the best eligible candidate for this beginner's goals. Prioritize fewer reach and swing
+warnings, fewer demanding moves and the training preference. Compare repeated arm effort and cost before step count.
+Use A to break ties. Explain your choice in the summary.
 For the selected candidate only, copy each key's stepIndex and give one cue based on its advice.
 Use concise Japanese (ja, up to 24 characters) and English (en, up to 8 words) for every cue and the summary.
 Never mention candidate letters in the text. They are temporary labels and will be reordered for display.

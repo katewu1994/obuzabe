@@ -1,5 +1,7 @@
 import { Record as Row } from 'neo4j-driver';
 import { expect, it, vi } from 'vitest';
+import { runAgent } from '@/lib/agent/run';
+import { agentSchema } from '@/lib/contracts';
 import * as driver from '@/lib/neo4j/driver';
 import { goalWeights } from '@/lib/planner/cost';
 import { candidates, localShortest } from '@/lib/planner/engine/candidates';
@@ -8,7 +10,7 @@ import { emptyMemory } from '@/lib/server/memoryModel';
 import { motionInput, refineMotion } from '@/lib/server/motion';
 import { planner } from '@/lib/server/plan';
 import { profile, routeFor } from '@/lib/server/profiles';
-import { LIMBS } from '@/lib/types';
+import { LIMBS, type AgentEvent } from '@/lib/types';
 import { isolatedDemo } from './local';
 
 isolatedDemo();
@@ -29,7 +31,11 @@ function solution(c: Input, cost = 1) {
 
 it('sends only geometry in a single batch, drops rejected candidates and preserves the training anchors', async () => {
   const { graph } = await profile('coral', 162, 1);
-  const seeds = await candidates(route, graph, context);
+  const [first, second, third] = await candidates(route, graph, context);
+  // Reject the third plan and compare two resting postures that both
+  // reach the extension target, so measured effort can decide their order.
+  const seeds = [third, first, second];
+  expect(Math.min(first.metrics.armExtension, second.metrics.armExtension)).toBeGreaterThanOrEqual(.8);
   const before = structuredClone(seeds);
   vi.stubEnv('MOTION_SERVICE_TOKEN', 'test-only');
   const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_, init) => {
@@ -94,6 +100,22 @@ it('hands a solved search back to the same Neo4j edges on replan, outside its tr
   expect(changed.sort()).toEqual(path.path.map(e => e.from + '>' + e.to).sort());
 });
 
+it('does not promote a cheaper but persistently bent-arm alternative after motion refinement', async () => {
+  const { graph } = await profile('coral', 162, 1);
+  // Normal mobility now finds an alternative foot sequence that meets
+  // the extension target. Limited mobility still gives a genuine contrast.
+  const limited = { ...context, personal: { ...context.personal, mobility: .8 } };
+  const [a, , b] = await candidates(route, graph, limited);
+  expect(a.metrics.armExtension).toBeGreaterThanOrEqual(.8);
+  expect(b.metrics.armExtension).toBeLessThan(.8);
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ version: 1, candidates: [
+    solution(motionInput(route, a), 900), solution(motionInput(route, b), 0),
+  ] }));
+  const solved = await refineMotion(endpoint, route, graph, [a, b], .8, new Budget());
+  expect(solved[0].totalCost).toBeGreaterThan(solved[1].totalCost);
+  expect(solved[0].betaId).toBe(a.betaId);
+});
+
 it.each(['offline', 'size', 'unloaded', 'sum', 'touch', 'range'])('falls back once on %s without retrying', async problem => {
   const p = await profile('coral', 162, 1);
   vi.stubEnv('MOTION_SERVICE_URL', endpoint);
@@ -118,6 +140,64 @@ it.each(['offline', 'size', 'unloaded', 'sum', 'touch', 'range'])('falls back on
   expect(emit.mock.calls).toEqual([[{ type: 'fallback', scope: 'motion', reason: 'motion_unavailable' }]]);
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(budget.used).toBe(1);
+});
+
+it.each(['offline', 'invalid', 'rejected'])('keeps only verified candidates when a replan is %s', async problem => {
+  vi.stubEnv('MOTION_SERVICE_URL', endpoint);
+  const fetch = vi.spyOn(globalThis, 'fetch')
+    .mockImplementationOnce(async (_, init) => {
+      const { candidates } = JSON.parse(String(init?.body));
+      return Response.json({ version: 1, candidates: [solution(candidates[0]), null, null] });
+    })
+    .mockImplementationOnce(async (_, init) => {
+      if (problem === 'offline') throw Error('unavailable');
+      const { candidates } = JSON.parse(String(init?.body));
+      return Response.json({ version: 1, candidates: problem === 'invalid' ? [] : candidates.map(() => null) });
+    });
+  const events: AgentEvent[] = [];
+  const input = agentSchema.parse({ routeId: 'coral', heightCm: 162, goals: ['stable'] });
+  await runAgent(input, new Budget(), event => events.push(event));
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(events.at(-1)).toMatchObject({ type: 'done', requests: 2 });
+  const motion = events.filter(e => e.type === 'fallback' && e.scope === 'motion');
+  expect(motion).toEqual(problem === 'rejected' ? [] : [
+    { type: 'fallback', scope: 'motion', reason: 'motion_unavailable' },
+  ]);
+  const { betas } = events.find(e => e.type === 'candidates')!;
+  expect(betas).toHaveLength(1);
+  expect(betas[0].betaId).toContain(':r1:');
+  expect(betas[0].motion).toEqual({ cost: 1, improvement: .02 });
+  expect(events.find(e => e.type === 'beta')!.beta).toEqual(betas[0]);
+});
+
+it('does not revive an all-null batch when revalidation fails', async () => {
+  const p = await profile('coral', 162, 1);
+  vi.stubEnv('MOTION_SERVICE_URL', endpoint);
+  vi.spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce(Response.json({ version: 1, candidates: [null] }))
+    .mockRejectedValueOnce(Error('unavailable'));
+  const emit = vi.fn(), budget = new Budget();
+  const plan = planner('ts', budget, emit);
+  expect(await plan(route, p, context, 1, 1)).toEqual([]);
+  expect(emit).not.toHaveBeenCalled();
+  expect(await plan(route, p, context, 1, 2)).toEqual([]);
+  expect(emit).toHaveBeenCalledOnce();
+  expect(budget.used).toBe(2);
+});
+
+it('keeps independent height comparisons eligible for graph fallback', async () => {
+  vi.stubEnv('MOTION_SERVICE_URL', endpoint);
+  vi.spyOn(globalThis, 'fetch')
+    .mockImplementationOnce(async (_, init) => Response.json({
+      version: 1, candidates: [solution(JSON.parse(String(init?.body)).candidates[0])],
+    }))
+    .mockRejectedValueOnce(Error('unavailable'));
+  const plan = planner('ts', new Budget(), vi.fn());
+  const [first] = await plan(route, await profile('coral', 162, 1), context, 1);
+  const [second] = await plan(route, await profile('coral', 180, 1), context, 1);
+  expect(first.motion).toBeDefined();
+  expect(second.heightCm).toBe(180);
+  expect(second.motion).toBeUndefined();
 });
 
 it('never sends cleartext off-host or authenticated geometry to a redirect', async () => {

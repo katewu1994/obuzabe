@@ -22,6 +22,7 @@ export async function seedKnowledge(q: Query) {
   const links = [
     ['fear', 'diagonal', COORD_TIPS.barnDoor, 'hand'], ['grip', 'straightArms', COORD_TIPS.lockOff, 'hand'],
     ['fear', 'feetTogether', COORD_TIPS.stance, 'foot'], ['reach', 'feetFirst', COORD_TIPS.highStep, 'hand'],
+    ['footwork', 'feetFirst', COORD_TIPS.highStep, 'hand'], ['footwork', 'feetTogether', COORD_TIPS.stance, 'foot'],
   ] as const;
   await q(`UNWIND $tips AS tip MERGE (p:Problem {key:tip.reason}) MERGE (t:Technique {key:tip.key})
     SET t.nameJa=tip.ja,t.nameEn=tip.en,t.cueJa=tip.cue.ja,t.cueEn=tip.cue.en

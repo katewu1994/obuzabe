@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { AgentRequest } from '../contracts';
-import { REACH_LIMIT, STRAIN_LIMIT, SWING_LIMIT } from '../planner/stability';
+import { EXTENSION_TARGET, REACH_LIMIT, STRAIN_LIMIT, SWING_LIMIT } from '../planner/stability';
 import { DEFAULT_WEIGHTS, type Beta, type Weights } from '../types';
 
 const line = z.string().trim().min(1).max(240);
@@ -16,19 +16,36 @@ const holdIds = (note: { ja: string; en: string }) =>
 
 export const label = (index: number) => String.fromCharCode(65 + index);
 
-// stableCosts has already restricted every candidate to the minimum feasible
-// difficulty band. Within it a preference may not introduce a new risk or
-// undo a successful avoidance/practice request. Include the mat preparation.
+function warningCounts(beta: Beta) {
+  let reaches = 0, swings = 0;
+  for (const step of [...beta.entry.slice(1), ...beta.steps.slice(1)]) {
+    if (step.reachRatio > REACH_LIMIT) reaches++;
+    if ((step.coordination?.barnDoor ?? 0) >= SWING_LIMIT) swings++;
+  }
+  return { reaches, swings };
+}
+
+// Even with equal totals, a revised plan could replace a swing with a
+// second near-limit reach. Check each kind separately, including setup.
 export function canRecommend(candidate: Beta, baseline: Beta) {
   const a = candidate.metrics, b = baseline.metrics;
-  const swings = (beta: Beta) => [...beta.entry, ...beta.steps]
-    .filter(s => (s.coordination?.barnDoor ?? 0) >= SWING_LIMIT).length;
-  return a.maxReach <= Math.max(REACH_LIMIT, b.maxReach)
-    && (a.armExtension ?? 0) >= Math.min(0.8, b.armExtension ?? 0)
+  const next = warningCounts(candidate), previous = warningCounts(baseline);
+  return a.peakBand <= b.peakBand && a.warningCount <= b.warningCount
+    && a.demandingMoves.length <= b.demandingMoves.length
+    && a.maxReach <= Math.max(REACH_LIMIT, b.maxReach)
+    && a.armExtension >= Math.min(EXTENSION_TARGET, b.armExtension)
     && (a.maxStrain < STRAIN_LIMIT || a.maxStrain <= b.maxStrain)
-    && swings(candidate) <= swings(baseline)
+    && next.reaches <= previous.reaches && next.swings <= previous.swings
     && a.avoidHits.length <= b.avoidHits.length
     && (!b.practiceHits.length || a.practiceHits.length > 0);
+}
+
+/** A revised search may improve its second option while regressing its
+ * first. Keep alternatives visible, but only promote an eligible plan. */
+export function reviewedCandidates(baseline: Beta, revised: Beta[], previous: Beta[] = [baseline]) {
+  if (previous.some(b => b.metrics.practiceHits.length) && !revised.some(b => b.metrics.practiceHits.length)) return [];
+  const best = revised.find(b => canRecommend(b, baseline));
+  return best ? [best, ...revised.filter(b => b !== best)] : [];
 }
 
 export function validFinal(result: Final, betas: Beta[]) {
@@ -61,7 +78,7 @@ export function boundedWeights(base: Weights, proposed: Partial<Weights>, ceilin
   return next;
 }
 
-export function reflection(b: Beta, req: AgentRequest, w: Weights) {
+export function reflection(b: Beta, req: AgentRequest, w: Weights, batch: Beta[] = [b]) {
   const hints: string[] = [];
   const raise = new Set<keyof Weights>();
   const m = b.metrics;
@@ -73,7 +90,8 @@ export function reflection(b: Beta, req: AgentRequest, w: Weights) {
     hints.push(`avoid signature still used at step ${m.avoidHits[0]}`);
     raise.add('avoid');
   }
-  if (req.choice?.mode === 'practice' && !m.practiceHits.length) hints.push('no similar move on this route');
+  if (req.choice?.mode === 'practice' && !batch.some(x => x.metrics.practiceHits.length))
+    hints.push('no similar move in these candidates');
   if (m.handStreak >= 3) {
     hints.push(`hands-only streak of ${m.handStreak} moves, step up first`);
     raise.add('reach');

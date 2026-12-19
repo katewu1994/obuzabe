@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { X } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
@@ -8,32 +8,39 @@ import { sigLabel } from '@/lib/labels';
 import type { StuckReason } from '@/lib/types';
 import styles from './Reader.module.css';
 
-/** Spec 10.1 step 1: three big pictogram choices. */
+/** Keep the existing shortcuts when adding a footwork report. */
 export function StuckDialog({ step, signature, onPick, onClose }: { step: number; signature: string; onPick: (r: StuckReason) => void; onClose: () => void }) {
   const t = useTranslations();
+  const ref = useRef<HTMLDialogElement>(null);
+  const reasons = ['reach', 'grip', 'fear', 'footwork'] as const;
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === '1') onPick('reach');
-      if (e.key === '2') onPick('grip');
-      if (e.key === '3') onPick('fear');
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, onPick]);
+    const dialog = ref.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  function pick(reason: StuckReason) {
+    ref.current?.close();
+    onPick(reason);
+  }
 
   return (
-    <div className={styles.scrim} role="dialog" aria-modal aria-labelledby="stuck-title" onClick={onClose}>
-      <div className={styles.sheet} onClick={(e) => e.stopPropagation()}>
-        <button type="button" className={styles.sheetClose} onClick={onClose} aria-label={t('common.close')}>
+    <dialog ref={ref} className={styles.sheet} aria-labelledby="stuck-title" closedby="any"
+      onClose={e => { if (!e.currentTarget.open) onClose(); }}
+      onKeyDown={e => {
+        if (!e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && /^[1-4]$/.test(e.key)) pick(reasons[Number(e.key) - 1]);
+      }}>
+      <form method="dialog">
+        <button type="submit" autoFocus className={styles.sheetClose} aria-label={t('common.close')}>
           <X size={18} />
         </button>
+      </form>
+      <div>
         <span className={`mono ${styles.sheetKicker}`}>STEP {String(step).padStart(2, '0')}</span>
-        <h2 id="stuck-title" className={styles.sheetTitle}>{t('stuck.title')}</h2>
+        <h1 id="stuck-title" className={styles.sheetTitle}>{t('stuck.title')}</h1>
         <p className={styles.sheetSub}>{t('common.quote', { text: sigLabel(signature, t) })}</p>
         <div className={styles.reasonGrid}>
-          {(['reach', 'grip', 'fear'] as const).map((r, i) => (
-            <button key={r} type="button" className={styles.reason} onClick={() => onPick(r)}>
+          {reasons.map((r, i) => (
+            <button key={r} type="button" className={styles.reason} onClick={() => pick(r)}>
               <ReasonArt kind={r} />
               <strong>{t(`stuck.${r}`)}</strong>
               <small>{t(`stuck.${r}Sub`)}</small>
@@ -43,11 +50,20 @@ export function StuckDialog({ step, signature, onPick, onClose }: { step: number
         </div>
         <Link className={styles.historyLink} href="/history">{t('stuck.history')}</Link>
       </div>
-    </div>
+    </dialog>
   );
 }
 
 function ReasonArt({ kind }: { kind: StuckReason }) {
+  if (kind === 'footwork')
+    return (
+      <svg viewBox="0 0 80 60" width="80" height="60" aria-hidden>
+        <path d="M25 9 21 30 46 36" stroke="#b8b3ec" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <path d="M16 27q5-3 10 0l10 3 14 1q9 0 10 7-8 6-25 3l-19-4Z" fill="#d7d3ff" />
+        <ellipse cx="55" cy="49" rx="12" ry="5" fill="#f08a5d" />
+        <path d="M56 22h12m-4-4 4 4-4 4" stroke="#ff6b5e" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+      </svg>
+    );
   if (kind === 'reach')
     return (
       <svg viewBox="0 0 80 60" width="80" height="60" aria-hidden>

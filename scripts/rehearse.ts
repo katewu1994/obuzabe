@@ -1,6 +1,6 @@
 /** Section 14 rehearsal. Build four fresh in-memory graphs without loading
  * credentials, the user's saved history, motion services or disk caches. */
-import { reflection } from '../lib/agent/policy';
+import { reflection, reviewedCandidates } from '../lib/agent/policy';
 import { agentSchema } from '../lib/contracts';
 import { sharedSplit } from '../lib/planner/compare';
 import { directMove } from '../lib/planner/directMove';
@@ -11,7 +11,7 @@ import { REACH_LIMIT } from '../lib/planner/stability';
 import { generateGraph, stateUid } from '../lib/planner/stateGen';
 import { firstDivergence } from '../lib/planner/steps';
 import { preset } from '../lib/server/memory';
-import { apply, emptyMemory, entries, type Memory } from '../lib/server/memoryModel';
+import { apply, emptyMemory, entries, learnedPersonal, type Memory } from '../lib/server/memoryModel';
 import { routeFor } from '../lib/server/profiles';
 import { LIMBS, type Beta, type Pose } from '../lib/types';
 
@@ -31,16 +31,15 @@ async function read({ route, graph }: Fixture, state: Memory, mode?: 'avoid' | '
   const choice = mode ? { mode, signature: entries(state)[0].signature } : null;
   const req = agentSchema.parse({ routeId: route.id, heightCm: graph.heightCm, goals: ['stable'], choice });
   const table = choice ? similar(choice.signature) : {};
-  const ctx: CostCtx = { w: goalWeights(req.goals), personal: state.personal,
+  const ctx: CostCtx = { w: goalWeights(req.goals), stable: req.goals.includes('stable'), personal: learnedPersonal(state),
     avoid: mode === 'avoid' ? table : {}, practice: mode === 'practice' ? table : {} };
-  const [first] = await candidates(route, graph, ctx);
+  const initial = await candidates(route, graph, ctx);
+  const first = initial[0];
   if (!first) throw new Error(route.id + '/' + graph.heightCm + ' unreachable');
-  const { hints, adjusted } = reflection(first, req, ctx.w);
+  const { hints, adjusted } = reflection(first, req, ctx.w, initial);
   if (!hints.length) return { first, best: first, hints };
-  const [second] = await candidates(route, graph, { ...ctx, w: adjusted,
-    practice: first.metrics.practiceHits.length ? ctx.practice : {} }, 3, undefined, 2);
-  if (!second) throw new Error(route.id + '/' + graph.heightCm + ' replan unreachable');
-  return { first, best: second, hints };
+  const revised = await candidates(route, graph, { ...ctx, w: adjusted }, 3, undefined, 2);
+  return { first, best: reviewedCandidates(first, revised, initial)[0] ?? first, hints };
 }
 
 function complete({ graph }: Fixture, b: Beta) {

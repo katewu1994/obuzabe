@@ -19,7 +19,8 @@ export type Edge = {
   stepUp: number;
   entryLoad: number;
   gripCost: number;
-  supportGrip: number;
+  supportGrips: { shape: Shape; cost: number }[];
+  releaseGap: number;
   gripShape: Shape;
   crossed: boolean;
   signature: string;
@@ -130,8 +131,14 @@ export function moveFeatures(d: BodyDims, holds: Hold[], li: number, from: State
   const highToe = (Math.max(after[2].y, after[3].y) - to.hip.y) / d.leg;
   // While reaching, only the stationary hand can resist a swing. When
   // stepping, the two hands share the load at the new hip position.
-  const held = (i: 0 | 1) => gripCost(holds[from.h[i]], true, t.hip);
-  const supportGrip = hand ? held(li === 0 ? 1 : 0) : (held(0) + held(1)) / 2;
+  const supportGrips = ([0, 1] as const).filter(i => i !== li).map(i => {
+    const hold = holds[from.h[i]];
+    return { shape: hold.shape, cost: gripCost(hold, true, t.hip) };
+  });
+  // Just before touch the moving limb cannot carry weight yet. Measure
+  // the lateral gap to the remaining foot or the interval between both.
+  const releaseGap = (hand ? Math.max(0, left - t.hip.x, t.hip.x - right)
+    : Math.abs(t.hip.x - before[support].x)) / d.hipW;
   // While the supporting shoe is still on the mat, the starting stance
   // can leave space for the other shoe to pass. Vertical separation alone
   // can make feet directly above one another look well spaced.
@@ -147,7 +154,7 @@ export function moveFeatures(d: BodyDims, holds: Hold[], li: number, from: State
     footRaise: hand ? 0 : (after[li].y - t.hip.y) / d.leg,
     stepUp, offBase, highToe,
     entryLoad: typeof source === 'number' ? 0 : 2 * (Math.max(0, stepUp - 0.35) / 0.1) ** 2,
-    gripCost: gripCost(target, hand, t.hip), supportGrip,
+    gripCost: gripCost(target, hand, t.hip), supportGrips, releaseGap,
     gripShape: target.shape, crossed: after[0].x - after[1].x > 0.15 * d.shoulderW || after[2].x > after[3].x,
     signature: makeSignature(limb, dir, reachRatio, holdType(target)),
     handKey: hand ? `${limb}:${target.id}` : null,

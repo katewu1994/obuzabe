@@ -14,7 +14,7 @@ export const routeFor = (id: RouteId) => RouteFileSchema.parse(ROUTES[id]);
 export type Profile = { graph: StateGraph; version: string; cached: boolean };
 export async function profile(id: RouteId, height: number, ape: number): Promise<Profile> {
   const route = routeFor(id);
-  const version = createHash('sha256').update(JSON.stringify(['graph-v8-knee-tracking', route, height, ape])).digest('hex');
+  const version = createHash('sha256').update(JSON.stringify(['graph-v9-release-support', route, height, ape])).digest('hex');
   const hit = loaded.get(version) ?? graphs.get(version);
   if (hit) return { graph: await hit, version, cached: true };
   let cached = false;

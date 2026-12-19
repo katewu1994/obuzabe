@@ -1,0 +1,48 @@
+# How the planner chooses a sequence
+
+Each graph node records the four contacts and a feasible body pose. Each edge moves one limb. The graph starts with both feet on the mat and ends with both hands on the marked finish. Height and arm span determine the geometry. Mobility, directional reach history and the high-step limit can rule out moves. If no path remains, the reader reports the route as unreachable for that setup.
+
+The local and Neo4j engines share the following decisions in [the candidate search](../lib/planner/engine/candidates.ts).
+
+1. **Limit the hardest move.** Find the lowest achievable peak [stability band](../lib/planner/stability.ts) from the mat to the finish. A move gets a warning for using over 92% of the modeled reach for that limb and direction, and another for a swing score of at least 0.8. Within each warning class, bands group peak loads in tenths.
+2. **Reduce repeated warnings.** If a warning is unavoidable, find the fewest warnings needed to reach each stance. Keep edges that preserve these counts up to the best finish count, including all ties. This prevents a mandatory long reach at the top from hiding several optional ones below it.
+3. **Check resting postures.** Measure median arm extension across both hands at the settled start and after numbered moves. Below 0.8, try up to two adjustments that charge for bent arms at observed stances. Only reopen other paths in the same peak band if the preferred search misses the target and a broader search meets it. This is a bounded search over sampled postures.
+4. **Compare effort.** Both engines receive the same per-move costs. APOC Dijkstra minimizes accumulated effort on the eligible graph. The small charge per contact competes with grip, weight transfer, strain, swing and personal preferences. A useful extra foot placement can pay for itself. The search tries up to six times for three different hand sequences, multiplying previously used intermediate hand costs by 1.5 for diversity. Those multipliers never enter the reported score.
+5. **Compare footwork.** Keep the two moves off the mat and the hand order from each engine result. Between hand moves, the [footwork search](../lib/planner/engine/footwork.ts) explores eligible edges and retains up to two distinct foot histories per stance. It skips cycles and new stances with both shoes on the same hold. The model has no information about the space for two shoes. Evaluate the original and up to two alternatives with settled poses. Keep one representative per hand order. This uses no extra database round trips.
+6. **Score repeated effort.** [Fatigue](../lib/planner/fatigue.ts) tracks each arm separately from the mat. It charges for consecutive loading using grip difficulty, bent arms, swing and estimated support. An unloaded hand or a low-load hand with extended arms on a supported stance recovers partially. The model uses move order as a proxy for time. A motion response replaces the estimate with a score using the refined poses, load shares and joint angles. Each path pays the fatigue cost once.
+7. **Rank and review.** Compare peak band, median arm extension up to the target, and warning count. With **Stable** enabled, fewer demanding moves come next. Compare total effort and finally numbered move count. Other goals retain their own cost weights. Use the same order after motion refinement. On a failed second solve, retain the first verified batch. A replan or Nebius selection must pass [the review checks](../lib/agent/policy.ts), including separate checks for extra reaches, swings, demanding moves and lost training preferences. Practice stays active across both searches, including when only a different candidate contains the requested move.
+
+The reader counts each demanding move once, including setup. A move qualifies if it triggers a warning, exceeds 1 on any normalized load, or reaches 0.8 joint strain. Counts can include a large step or a difficult grip even when the route has no reach or swing warnings. The graph stores the indices in [the final recommendation](neo4j/README.md).
+
+## Learning from the climber
+
+The full reader records a send without learning a sequence by default. To teach the planner a sequence, select the one actually used, check the box beside the send controls and choose **Sent it!**. Switching candidates clears the box. The static demo has no personal storage.
+
+- The server checks the submitted state IDs against the height, arm span, mobility and route graph. It verifies the start, each transition, and either the finish or the reported failed step. The client cannot supply a calculated load or an arbitrary list of successful movement signatures. The server retains up to 128 moves per trace and records numbered moves only.
+- A stuck report records the approach and the failed move. Only the last move counts as a failure. **Footwork** changes the estimate for the stance and similar poorly supported steps. **Can't reach** reduces reach in that limb and direction. A confirmed send can restore one outstanding miss per limb and direction if the demonstrated reach bucket is at least as high as the failed one. Recovery stops at the original reach.
+- [Experience scoring](../lib/planner/experience.ts) separates left and right grip history. For each feature, the planner averages the lifetime outcome balance and a recent trend that halves previous evidence at each new observation. A confidence factor of `n / (n + 3)` reduces the effect of sparse histories. Repeated features in one send count once. A transition with the same four contacts before and after has more influence than a shared movement signature alone. The learned effort adjustment stays between −0.2 and 0.8. Hard joint and reach limits still apply.
+- The event log is replayed when a record is undone or synchronized. Legacy sends with grip labels retain their aggregate skill update. They cannot establish a successful stance or recover directional reach. With Neo4j, [the experience query](neo4j/04-experience.cypher) shows the support contacts and body settings for each attempt or send. Raw history stays out of model prompts.
+
+## Reproducing a recommendation
+
+For a local example, open [Slate at 162 cm](http://127.0.0.1:3000/en/route/slate?h=162&ape=1&mob=normal&g=stable&mode=skip) with neutral history, local strategy and no motion service. In the [offline reader test](../tests/publicDemo.test.ts), the recommendation takes 20 numbered moves with 8 demanding moves, compared with 17 and 10 for the shortest alternative. Both demanding-move counts include setup. The reader can replan once. `pnpm plan slate 162` shows the first search with neutral goals.
+
+To check both engines against a dedicated [seeded Neo4j database](neo4j/README.md), run `pnpm parity [route]` with and without the optional final `--personal` flag. For example, `pnpm parity slate --personal` uses the stability goal and synthetic grip, directional reach and fear history at 162 and 180 cm. Omit the route to check Coral and Slate together. The command compares entry poses, hand sequences, numbered steps, metrics and total costs (tolerance 1e-6) and rolls back changes to the graph.
+
+## Stability checks
+
+With neutral history and the stability goal, the local reader found paths for 64 of the 72 [acceptance profiles](../tests/acceptance.test.ts) across six problems, four heights and three mobility settings with arm span equal to height. The eight unreachable cases were Slate at 155 cm for all three settings, Slate at 162, 170 and 180 cm at mobility 0.8, and Ruby at 155 and 162 cm at mobility 0.8. All 64 recommendations met the median arm extension target. Four recommendations retained warnings, with five near-limit reaches and two swings in total. These are model comparisons. Real climbing outcomes require separate validation.
+
+| Profile | Previous recommendation, moves / demanding | Updated recommendation, moves / demanding |
+| --- | ---: | ---: |
+| Coral, 162 cm, mobility 0.8 | 17 / 5 | 19 / 3 |
+| Ruby, 162 cm, mobility 1.2 | 20 / 6 | 21 / 4 |
+
+The [ranking regression tests](../tests/agent.test.ts) check both profiles. [The footwork test](../tests/footwork.test.ts) also verifies the original hand order and mounting contacts while comparing different foot placements.
+
+## Movement assumptions
+
+- Howcast's [body type demonstration](https://www.youtube.com/watch?v=fY2IeYSxY4U) illustrates how different climbers can use extra foot placements on the same problem. [Its sequencing lesson](https://howcast.com/videos/512705-indoor-rock-climbing-sequencing-rock-climbing/) shows how hand choice affects the next foot change and which hand can release. The planner applies the climber's grip modifier to each stationary hand before averaging the two supports on a foot move.
+- [REI's technique guide](https://www.rei.com/learn/expert-advice/climbing-techniques.html) and [Lattice Training's lesson on body position](https://www.latticetraining.com/blog/3-simple-hacks-to-crimp-harder) explain counterbalance, hip placement and conserving arm effort. Just before first contact, the planner measures the horizontal gap from the hips to the remaining foot or the interval between the feet. After half a hip width, increasing offset adds effort in combination with arm demand. A fear report increases the cost of poorly supported transfers and swings.
+
+The numerical thresholds are planning heuristics. The model assumes a vertical wall, fixed contacts and controlled movement. It cannot measure friction, actual grip strength, fatigue or fall probability. Dynamic jumps and free-leg flags are outside this graph. Validate proposed sequences on the wall with qualified supervision.

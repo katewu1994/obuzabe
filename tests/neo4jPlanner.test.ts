@@ -61,7 +61,11 @@ it('installs the eligible costs once, then only updates penalties between APOC s
     expect(statement).toContain('MERGE (c)-[r:RECOMMENDED');
     expect(statement).toContain('version:$version');
     expect(params).toMatchObject({ pid: graph.profileId, version: profile.version, betaId: chosen.betaId,
-      cost: chosen.totalCost, mode: 'practice', prep: chosen.entry.length - 1 });
+      cost: chosen.totalCost, mode: 'practice', prep: chosen.entry.length - 1,
+      peakBand: chosen.metrics.peakBand, warningCount: chosen.metrics.warningCount,
+      demandingMoves: chosen.metrics.demandingMoves, armExtension: chosen.metrics.armExtension,
+      fatigueCost: chosen.metrics.fatigue.cost, peakArmLoads: chosen.metrics.fatigue.peak,
+      recoverySteps: chosen.metrics.fatigue.recovery });
     const ids = params!.ids as string[];
     expect(ids).toHaveLength(chosen.entry.length + chosen.steps.length - 1);
     expect(graph.startUids).toContain(ids[0]);

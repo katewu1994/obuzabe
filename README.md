@@ -60,7 +60,7 @@ Next.js serves the Japanese and English interfaces. The TypeScript planner gener
 | Task | Guide |
 | --- | --- |
 | Run tests and check translations | [Development checks](docs/development.md#checks) |
-| Understand route planning | [How the planner recommends a sequence](docs/development.md#how-a-sequence-is-recommended) |
+| Understand route planning | [How the planner recommends a sequence](docs/planning.md) |
 | Configure integrations | [Service settings](docs/development.md#configuration-and-data) · [Vision pipeline](vision/README.md) · [Server API](docs/development.md#server-api) |
 | Host a private demo | [Vercel setup](docs/development.md#hosting-on-vercel) · [Demo walkthrough](docs/development.md#sponsor-demo) |
 

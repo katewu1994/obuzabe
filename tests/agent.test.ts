@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { runAgent } from '@/lib/agent/run';
-import { boundedWeights, canRecommend, finalSchema, reflection, schemas, validFinal, type Final } from '@/lib/agent/policy';
+import { boundedWeights, canRecommend, finalSchema, reflection, reviewedCandidates, schemas, validFinal, type Final } from '@/lib/agent/policy';
 import { agentSchema } from '@/lib/contracts';
 import * as db from '@/lib/neo4j/driver';
 import * as graph from '@/lib/neo4j/similarity';
@@ -22,6 +22,23 @@ function cues(b: Beta): Final {
   return { selectedBetaId: 'A', summary: { ja: '要点', en: 'Key moves' },
     keyStepNotes: b.steps.filter(s => s.isKey).map(s => ({ stepIndex: s.index, ja: '足で押す。', en: 'Push through feet.' })) };
 }
+
+it.each([['coral', 'stiff'], ['ruby', 'flexible']])('compares demanding moves before effort for stable %s', async (routeId, mobility) => {
+  const { betas: [best, ...others] } = await run(agentSchema.parse({ ...request, routeId, mobility }));
+  expect(best.metrics.armExtension).toBeGreaterThanOrEqual(.8);
+  const comparable = others.filter(b => b.metrics.peakBand === best.metrics.peakBand
+    && b.metrics.armExtension >= .8 && b.metrics.warningCount === best.metrics.warningCount);
+  expect(comparable.length).toBeGreaterThan(0);
+  for (const b of comparable) expect(best.metrics.demandingMoves.length).toBeLessThanOrEqual(b.metrics.demandingMoves.length);
+});
+
+it('keeps the requested practice match even when only an alternative contains it', async () => {
+  const choice = { mode: 'practice', signature: 'LH|up-left|0.85+|crimp' };
+  const { events, betas } = await run(agentSchema.parse({ ...request, choice }));
+  expect(betas.some(b => b.metrics.practiceHits.length)).toBe(true);
+  const hints = events.flatMap(e => e.type === 'tool_result' ? e.hints ?? [] : []);
+  expect(hints.join()).not.toMatch(/no similar move/);
+});
 
 it('labels deterministic work honestly, replans only once and checks bilingual notes against the chosen route', async () => {
   const { events, betas } = await run();
@@ -76,6 +93,25 @@ it('accepts only bounded cost changes, without touching geometry or safety const
   const base = { ...DEFAULT_WEIGHTS, strain: 4 };
   expect(boundedWeights(base, { reach: 100, strain: 10, barn: -2 })).toEqual({ ...base, reach: 1.5, strain: 5 });
   expect(boundedWeights(base, { reach: 2, strain: 5 }, { ...base, reach: 1.2 })).toEqual({ ...base, reach: 1.2 });
+});
+
+it('skips a worse replan even with equal peak reach and keeps the first eligible alternative', async () => {
+  const { betas: [first] } = await run();
+  const other = structuredClone(first);
+  other.betaId = 'equivalent';
+  const extraLoad = structuredClone(first);
+  extraLoad.metrics.demandingMoves.push(-2);
+  extraLoad.totalCost = 0;
+  expect(reviewedCandidates(first, [extraLoad])).toEqual([]);
+  expect(reviewedCandidates(first, [extraLoad, other])).toEqual([other, extraLoad]);
+  expect(validFinal({ ...cues(extraLoad), selectedBetaId: 'B' }, [first, extraLoad])).toBe(false);
+  const extraReach = structuredClone(first);
+  first.metrics.maxReach = extraReach.metrics.maxReach = 0.97;
+  first.steps[1].reachRatio = extraReach.steps[1].reachRatio = 0.97;
+  first.metrics.warningCount = extraReach.metrics.warningCount = 2;
+  first.steps[2].coordination!.barnDoor = 0.82;
+  extraReach.entry[1].reachRatio = 0.94;
+  expect(canRecommend(extraReach, first)).toBe(false);
 });
 
 it('keeps planning when the database fails, without leaking service details', async () => {
